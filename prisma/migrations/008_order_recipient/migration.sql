@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Order" ADD COLUMN     "city" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "postal" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "province" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "recipient" TEXT NOT NULL DEFAULT '';

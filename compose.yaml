@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: balerin
+      POSTGRES_USER: balerin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD","pg_isready","-U","balerin"]
+      interval: 5s
+      retries: 15
+    restart: unless-stopped
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+    restart: unless-stopped
+  app:
+    build: .
+    stop_grace_period: 30s
+    init: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    volumes:
+      - images:/shop/uploads
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/3000"]
+      start_period: 5m
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+  web:
+    image: nginx:alpine
+    ports: ["80:80","443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?required}
+    volumes:
+      - ./nginx.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs:/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  database:
+  images:
+

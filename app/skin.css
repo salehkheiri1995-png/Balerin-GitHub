@@ -1,0 +1,221 @@
+.detail article .zoom .hero {
+  object-fit: contain;
+}
+.detail .zoom[aria-disabled="true"] {
+  cursor: default;
+}
+.photoStrip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 0;
+  justify-content: safe center;
+}
+.photoStrip button {
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: 11px;
+  padding: 3px;
+}
+.photoStrip button[aria-pressed="true"] {
+  border-color: var(--wine);
+}
+.photoStrip img {
+  height: 86px;
+  width: 68px;
+  object-fit: contain;
+  border-radius: 7px;
+}
+.lightbox .lightStep {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  bottom: 15px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 30px;
+  background: white;
+  color: #242124;
+}
+.lightbox .lightStep button {
+  position: static;
+  width: auto;
+  height: auto;
+  font-size: 21px;
+  padding: 4px;
+}
+.skinTools {
+  border: 1px solid #e3e7f1;
+  border-radius: 14px;
+  padding: 12px;
+  min-width: 0;
+}
+.skinTools summary {
+  font-weight: bold;
+  color: #4338ca;
+  cursor: pointer;
+}
+.skinTools > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #edf0f6;
+}
+.skinTools label {
+  margin-top: 10px;
+}
+.skinTools button {
+  font-size: 12px;
+  color: #4338ca;
+}
+.skinTools button:disabled {
+  opacity: 0.35;
+}
+.skinPreview .toolLine {
+  flex-wrap: wrap;
+}
+.skinPreview button[aria-pressed="true"] {
+  background: #4338ca;
+  color: white;
+}
+.liveFrame {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  border: 1px solid #dde2ee;
+  border-radius: 12px;
+  direction: ltr;
+}
+.liveFrame iframe {
+  flex: none;
+  border: 0;
+}
+@media (max-width: 750px) {
+  .console .designPro section.skinPreview {
+    position: static;
+    grid-row: 1;
+  }
+  .designPro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+body[data-skin]:has(> header.wrap) {
+  background: var(--skin-paper, #fff);
+  color: var(--skin-ink, #262124);
+  --line: var(--skin-line, #eae6e5);
+}
+body[data-skin] > header.wrap {
+  background: var(--skin-head, var(--skin-paper, #fff));
+  color: var(--skin-headInk, inherit);
+  box-shadow: 0 0 0 100vmax var(--skin-head, transparent);
+  clip-path: inset(0 -100vmax);
+}
+body[data-skin] > header.wrap:focus-within {
+  clip-path: none;
+  box-shadow: none;
+}
+body[data-skin] > nav {
+  background: var(--skin-menu, var(--skin-paper, #fff));
+  color: var(--skin-menuInk, inherit);
+}
+body[data-skin] .campaign .heroLink {
+  color: var(--skin-bannerInk, #441828);
+}
+body[data-skin]
+  :is(main.wrap, .foot, .drawer, .campaign)
+  :is(.primary, .heroLink strong) {
+  background: var(--skin-action, var(--wine));
+  color: var(--skin-actionInk, white) !important;
+}
+body[data-skin] .cards article {
+  background: var(--skin-tile, transparent);
+  color: var(--skin-tileInk, inherit);
+  border-radius: var(--shopRadius);
+}
+body[data-skin] .cards article h3 {
+  color: var(--skin-tileInk, inherit);
+}
+body[data-skin] .cost {
+  color: var(--skin-price, var(--wine));
+}
+body[data-skin] .cards article small {
+  background: var(--skin-badge, var(--wine));
+}
+body[data-skin] .detail > .box {
+  background: var(--skin-product, transparent);
+  color: var(--skin-productInk, inherit);
+}
+body[data-skin] main.wrap .detail .primary.buy {
+  background: var(--skin-buy, var(--skin-action, var(--wine)));
+}
+body[data-skin] .shelf {
+  background: var(--skin-rail, transparent);
+  color: var(--skin-railInk, inherit);
+}
+body[data-skin] .dock {
+  background: var(--skin-dock, white);
+  color: var(--skin-dockInk, #262124);
+}
+body[data-skin] :is(.photo, .hero, .campaign, .box, .innerCover) {
+  border-radius: var(--shopRadius);
+}
+body[data-skin~="density1"] .cards {
+  gap: 12px 8px;
+}
+body[data-skin~="density2"] .cards {
+  gap: 38px 3vw;
+}
+body[data-skin~="card1"] .cards article {
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+body[data-skin~="card2"] .cards article {
+  padding: 8px;
+  box-shadow: 0 6px 25px #18162417;
+}
+body[data-skin~="ratio1"] .photo {
+  aspect-ratio: 1;
+}
+body[data-skin~="ratio2"] .photo {
+  aspect-ratio: 2/3;
+}
+body[data-skin~="fit1"] :is(.photo img, .hero) {
+  object-fit: contain;
+}
+body[data-skin~="circle1"] .rounds img {
+  border-radius: 16px;
+}
+body[data-skin~="circle2"] .rounds img {
+  border-radius: 0;
+}
+@media (min-width: 961px) {
+  body[data-skin~="side1"] .split.detail > article {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  body[data-skin~="side1"] .split.detail > .box {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  body[data-skin~="bar1"] > nav {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+  }
+  body[data-skin~="hero1"] .campaign > a {
+    margin-inline: auto;
+  }
+  body[data-skin~="hero2"] .campaign > a {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 740px) {
+  body[data-skin~="mobile1"] .cards:is(.columns2, .columns3, .columns4) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

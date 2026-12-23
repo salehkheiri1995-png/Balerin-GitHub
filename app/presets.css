@@ -1,0 +1,299 @@
+.templateLibrary {
+  min-width: 0;
+  margin: 8px 0 20px;
+}
+.lookHead,
+.lookTitle,
+.lookGrid article > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lookHead h2 {
+  font-size: 18px;
+}
+.lookHead a,
+.restoreLook {
+  color: #4942cb;
+  font-size: 13px;
+}
+.templateLibrary > p {
+  font-size: 13px;
+  line-height: 2;
+  color: #55637a;
+  margin: 6px 0 14px;
+}
+.templateLibrary p[role="alert"] {
+  color: #ad2139;
+}
+.lookGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 12px;
+}
+.lookGrid article {
+  background: white;
+  border: 1px solid #dae2f0;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.lookGrid article[aria-current] {
+  border-color: #5447de;
+  box-shadow: 0 0 0 2px #5447de;
+}
+.lookSelect {
+  width: 100%;
+  text-align: right;
+  display: block;
+}
+.lookPhoto {
+  display: flex;
+  height: 115px;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+}
+.lookPhoto img {
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  width: 54%;
+  order: 2;
+}
+.lookPhoto > span {
+  flex: 1;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+.lookPhoto i {
+  display: block;
+  width: 30px;
+  height: 4px;
+  margin: 8px auto;
+  border-radius: 4px;
+}
+.lookGrid .lookPhoto small {
+  position: absolute;
+  top: 8px;
+  right: auto;
+  left: 7px;
+  color: #fff;
+  background: #173a33;
+  border-radius: 20px;
+  padding: 2px 9px;
+  height: auto;
+  font-size: 11px;
+}
+.lookTitle {
+  padding: 10px 11px 0;
+  font-size: 14px;
+}
+.lookTitle > span {
+  display: flex;
+}
+.lookTitle i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid #10152824;
+  margin-right: -2px;
+}
+.lookDesc {
+  display: block;
+  padding: 3px 11px 10px;
+  color: #60718a;
+  font-size: 12px;
+}
+.lookGrid article > div {
+  margin: 0 9px 9px;
+  border-top: 1px solid #eef1f7;
+  padding-top: 9px;
+  gap: 2px;
+}
+.lookGrid article > div button {
+  font-size: 12px;
+  color: #5048cf;
+  padding: 6px 2px;
+}
+.lookGrid article > div button:last-child {
+  background: #edecff;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+.lookGrid article > div button:last-child:hover {
+  background: #473cd0;
+  color: white;
+}
+body[data-skin~="caption1"] .cards article {
+  text-align: center;
+}
+body[data-skin~="caption1"] .cards .cardActions {
+  justify-content: space-evenly;
+}
+body[data-skin~="category1"] .rounds a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 6px 5px 15px;
+  background: var(--skin-tile, white);
+  border: 1px solid var(--line);
+  border-radius: 60px;
+}
+body[data-skin~="category1"] .rounds img {
+  width: 42px;
+  margin: 0;
+  padding: 0;
+}
+body[data-skin~="category2"] .rounds img {
+  aspect-ratio: 4/5;
+  border: 0;
+  padding: 0;
+  width: clamp(72px, 8vw, 126px);
+}
+body[data-skin~="banner1"] .campaign {
+  background: var(--skin-panel, #f6efe7);
+  aspect-ratio: 2.65;
+}
+body[data-skin~="banner1"] .campaign picture img {
+  width: 54%;
+  right: auto;
+  left: 0;
+  object-position: 18% center;
+}
+body[data-skin~="banner1"] .campaign:before {
+  display: none;
+}
+body[data-skin~="banner1"] .campaign .heroLink {
+  width: 46%;
+  text-align: center;
+  padding: 10px 3% 34px;
+}
+body[data-skin~="banner1"] .campaign > div {
+  width: 46%;
+}
+body[data-skin~="banner2"] .campaign {
+  display: flex;
+  align-items: center;
+  aspect-ratio: 2.65;
+}
+body[data-skin~="banner2"] .campaign .heroLink {
+  border-radius: var(--shopRadius);
+  background: color-mix(in srgb, var(--skin-panel, #fff) 94%, transparent);
+  width: 40%;
+  height: auto;
+  min-height: 72%;
+  margin-inline-start: 5%;
+  padding: 16px;
+  text-align: center;
+}
+body[data-skin~="banner2"] .campaign h2 {
+  font-size: clamp(23px, 3.3vw, 53px);
+}
+body[data-skin~="banner2"] .campaign > div {
+  width: 40%;
+  right: 5%;
+  bottom: 2%;
+}
+body[data-skin~="banner2"] .campaign:before {
+  display: none;
+}
+body[data-skin~="banner2"] .campaign picture img {
+  object-position: 17% center;
+}
+body[data-skin] .campaign strong {
+  border-radius: var(--shopRadius);
+}
+@media (min-width: 961px) {
+  body[data-skin~="hero1"] .campaign .heroLink {
+    margin-inline: auto;
+  }
+  body[data-skin~="hero1"] .campaign > div {
+    right: 50%;
+    transform: translateX(50%);
+  }
+  body[data-skin~="hero2"] .campaign .heroLink {
+    margin-inline: auto 5%;
+  }
+  body[data-skin~="hero2"] .campaign > div {
+    left: 5%;
+    right: auto;
+  }
+  body[data-skin~="hero2"][data-skin~="banner1"] .campaign picture img {
+    left: auto;
+    right: 0;
+  }
+  body[data-skin~="hero2"][data-skin~="banner1"] .campaign .heroLink {
+    margin-inline-end: 0;
+  }
+  body[data-skin~="hero2"][data-skin~="banner1"] .campaign > div {
+    left: 0;
+  }
+  body[data-skin~="hero1"][data-skin~="banner1"] .campaign picture img {
+    width: 100%;
+    opacity: 0.3;
+  }
+  body[data-skin~="hero1"][data-skin~="banner1"] .campaign .heroLink {
+    background: var(--skin-panel, #f6efe7);
+  }
+}
+@media (max-width: 960px) {
+  body:is([data-skin~="banner1"], [data-skin~="banner2"]) .campaign {
+    aspect-ratio: auto;
+    min-height: clamp(220px, 50vw, 350px);
+  }
+  body[data-skin~="banner1"] .campaign .heroLink {
+    min-height: inherit;
+    width: 49%;
+    padding: 12px 6px 32px;
+  }
+  body[data-skin~="banner1"] .campaign picture img {
+    width: 51%;
+    object-position: 14% center;
+  }
+  body[data-skin~="banner2"] .campaign .heroLink {
+    margin: 14px 3% 34px 0;
+    width: 49%;
+    padding: 14px 5px;
+  }
+  body[data-skin~="banner2"] .campaign > div {
+    width: 49%;
+    right: 3%;
+  }
+  body:is([data-skin~="banner1"], [data-skin~="banner2"]) .campaign h2 {
+    font-size: clamp(18px, 5vw, 33px);
+  }
+  body:is([data-skin~="banner1"], [data-skin~="banner2"]) .campaign strong {
+    font-size: 12px;
+    padding: 6px 10px;
+    margin-top: 10px;
+  }
+}
+@media (max-width: 610px) {
+  .lookGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .lookPhoto {
+    height: 93px;
+  }
+  .lookPhoto > span {
+    font-size: 13px;
+  }
+  .lookGrid article > div button {
+    font-size: 11px;
+  }
+  .lookGrid article > div button:last-child {
+    padding-inline: 7px;
+  }
+  .lookGrid article > div {
+    margin: 0 6px 7px;
+  }
+  .lookDesc {
+    font-size: 11px;
+  }
+}

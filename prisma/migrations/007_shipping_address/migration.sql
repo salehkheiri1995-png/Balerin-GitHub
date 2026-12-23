@@ -1,0 +1,16 @@
+-- AlterTable
+ALTER TABLE "Address" ADD COLUMN     "phone" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "plaque" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "unit" TEXT NOT NULL DEFAULT '';
+
+-- AlterTable
+ALTER TABLE "Order" ADD COLUMN     "phone" TEXT NOT NULL DEFAULT '';
+
+-- AlterTable
+ALTER TABLE "ShippingMethod" ADD COLUMN     "active" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN     "cities" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "description" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "eta" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "freeEligible" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN     "freeOver" INTEGER,
+ADD COLUMN     "sortOrder" INTEGER NOT NULL DEFAULT 0;

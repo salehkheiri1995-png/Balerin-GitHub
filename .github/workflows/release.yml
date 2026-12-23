@@ -1,0 +1,72 @@
+name: Release checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: balerin
+          POSTGRES_USER: balerin
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U balerin"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://balerin:ci-only@localhost:5432/balerin
+      NEXT_TELEMETRY_DISABLED: "1"
+      DEMO: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+      - run: ADMIN_PASSWORD="$(openssl rand -hex 24)" node seed.cjs
+      - run: npm test
+      - run: node catalog-release/import.cjs
+      - run: node catalog-release/import.cjs
+      - name: Test isolated HTTPS deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset DATABASE_URL DEMO
+          umask 077
+          mkdir -p certs
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
+            -subj /CN=balerin.localhost -addext 'subjectAltName=DNS:balerin.localhost' \
+            -keyout certs/privkey.pem -out certs/fullchain.pem
+          dbpass=$(openssl rand -hex 32)
+          cat > .env <<EOF
+          SITE=https://balerin.localhost
+          DOMAIN=balerin.localhost
+          POSTGRES_PASSWORD=$dbpass
+          DATABASE_URL=postgresql://balerin:$dbpass@db:5432/balerin
+          REDIS_URL=redis://cache:6379
+          ADMIN_PASSWORD=$(openssl rand -hex 28)
+          PAYMENT_SETTINGS_KEY=$(openssl rand -hex 32)
+          DEMO=0
+          EOF
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 300
+          docker compose exec -T web nginx -t
+          test "$(docker compose exec -T cache redis-cli ping)" = PONG
+          docker compose exec -T db pg_isready -U balerin
+          for page in / /shop /account /collection/trial-balerin-100 /product/trial-balerin-100-012; do
+            curl --fail --silent --show-error --retry 5 --retry-connrefused \
+              --resolve balerin.localhost:443:127.0.0.1 --cacert certs/fullchain.pem \
+              "https://balerin.localhost$page" -o /dev/null
+          done
+          docker compose down

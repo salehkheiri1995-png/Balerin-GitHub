@@ -1,0 +1,419 @@
+"use client";
+import { prefs, picks as selectedProducts } from "../interior";
+import { homepage } from "../homepage";
+import { inMenu } from "../showcase";
+import type { StoreData as Data } from "../data";
+import { useEffect, useState } from "react";
+import { send } from "./action";
+import { fa, money } from "../money";
+import { ChevronLeft, Columns3, Grid2X2, Grid3X3, Search } from "lucide-react";
+type P = Data["products"][number];
+export function Mega({ d }: { d: Data }) {
+  const [term, set] = useState("");
+  return (
+    <details
+      className="mega"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.open = false;
+      }}
+    >
+      <summary>{homepage(d.settings).mega} ▾</summary>
+      <section>
+        <input
+          placeholder="جستجو در دسته‌ها"
+          value={term}
+          onChange={(e) => set(e.target.value)}
+        />
+        <div>
+          {d.categories
+            .filter(
+              (c) =>
+                !c.parentId &&
+                (c.name.includes(term) ||
+                  d.categories.some(
+                    (x) => x.parentId === c.id && x.name.includes(term),
+                  )),
+            )
+            .map((c) => (
+              <div key={c.id}>
+                <a href={"/category/" + c.id}>
+                  <b>{c.name}</b>
+                </a>
+                {d.categories
+                  .filter((x) => x.parentId === c.id)
+                  .map((x) => (
+                    <a key={x.id} href={"/category/" + x.id}>
+                      {x.name}
+                    </a>
+                  ))}
+              </div>
+            ))}
+          <div>
+            <a href="/shop">{homepage(d.settings).all}</a>
+            {d.content
+              .filter(
+                (x) => x.kind === "collection" && inMenu(d.settings, x.id),
+              )
+              .map((c) => (
+                <a key={c.id} href={"/collection/" + c.id}>
+                  {c.title}
+                </a>
+              ))}
+          </div>
+        </div>
+      </section>
+    </details>
+  );
+}
+export function Crumb({ d }: { d: Data }) {
+  const labels: Record<string, string> = {
+    shop: "فروشگاه",
+    favorites: "علاقه‌مندی‌ها",
+    blog: "مجله",
+    cart: "سبد خرید",
+    checkout: "تسویه حساب",
+    about: "درباره ما",
+    contact: "تماس با ما",
+    tracking: "پیگیری سفارش",
+    compare: "مقایسه",
+    returns: "مرجوعی",
+    account: "حساب کاربری",
+    privacy: "حریم خصوصی",
+    terms: "شرایط خرید",
+    guide: "راهنمای خرید",
+    shipping: "روش ارسال",
+    faq: "سؤالات متداول",
+    social: "شبکه‌های اجتماعی",
+    pay: "پرداخت",
+  };
+  const cat = d.categories.find((x) => x.id === d.route),
+    parent = d.categories.find((x) => x.id === cat?.parentId),
+    item = d.content.find((x) => x.id === d.route);
+  if (d.page === "product" || (!d.page && !d.query.q)) return null;
+  return (
+    <div className="trail">
+      <a href="/">خانه</a>
+      <ChevronLeft />
+      {(cat || d.page === "collection") && (
+        <>
+          <a href="/shop">فروشگاه</a>
+          <ChevronLeft />
+        </>
+      )}
+      {parent && (
+        <>
+          <a href={"/category/" + parent.id}>{parent.name}</a>
+          <ChevronLeft />
+        </>
+      )}
+      {d.page === "blog" && item && (
+        <>
+          <a href="/blog">مجله</a>
+          <ChevronLeft />
+        </>
+      )}
+      {item?.title || cat?.name || labels[d.page] || "جستجو"}
+    </div>
+  );
+}
+export function PageCover({ d }: { d: Data }) {
+  const key =
+    d.page === "product"
+      ? d.products.find((p) => p.slug === d.route)?.id
+      : d.route;
+  const v = prefs(d.settings, d.page, key),
+    c = d.page === "collection" ? d.content.find((x) => x.id === key) : null,
+    banner = c
+      ? d.content.find(
+          (x) => x.kind === "banner" && x.link === "/collection/" + key,
+        )
+      : null;
+  const img = v.image || c?.image || banner?.image || v.mobile || c?.mobile;
+  if (!v.hero || !(img || v.title || v.intro || c || v.link)) return null;
+  return (
+    <section
+      className={"collectionHero innerCover" + (!img ? " noPicture" : "")}
+    >
+      {img && (
+        <picture>
+          <source
+            media="(max-width:740px)"
+            srcSet={
+              v.mobile || (v.image ? img : c?.mobile || banner?.mobile || img)
+            }
+          />
+          <img src={img} alt="" />
+        </picture>
+      )}
+      <div>
+        <span>{v.kicker}</span>
+        <h2>
+          {v.title || c?.title || d.categories.find((x) => x.id === key)?.name}
+        </h2>
+        <p>{v.intro || c?.body || banner?.body}</p>
+        {v.link && (
+          <a className="primary" href={v.link}>
+            {v.cta || "مشاهده"}
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+export function Intro({
+  d,
+  list,
+  group,
+  change,
+}: {
+  d: Data;
+  list: P[];
+  group: string;
+  change: (v: string) => void;
+}) {
+  const [term, set] = useState("");
+  const v = prefs(d.settings, d.page, d.route);
+  const cats = d.categories.filter((x) =>
+    list.some((p) => p.categoryId === x.id),
+  );
+  return (
+    <>
+      {v.groups && cats.length > 1 && (
+        <div className="subgroups">
+          <label>
+            <Search />
+            <input
+              value={term}
+              onChange={(e) => set(e.target.value)}
+              placeholder={v.search}
+            />
+          </label>
+          <button aria-pressed={!group} onClick={() => change("")}>
+            {v.all}
+          </button>
+          {cats
+            .filter((x) => x.name.includes(term))
+            .map((x) => (
+              <button
+                aria-pressed={group === x.id}
+                key={x.id}
+                onClick={() => change(x.id)}
+              >
+                {x.name} ({fa(list.filter((p) => p.categoryId === x.id).length)}
+                )
+              </button>
+            ))}
+        </div>
+      )}
+    </>
+  );
+}
+export function GridChoice({
+  cols,
+  set,
+}: {
+  cols: number;
+  set: (x: number) => void;
+}) {
+  return (
+    <div className="cols">
+      {[Grid2X2, Columns3, Grid3X3].map((Icon, i) => (
+        <button
+          key={i}
+          aria-pressed={cols === i + 2}
+          title={fa(i + 2) + " ستون"}
+          onClick={() => set(i + 2)}
+        >
+          <Icon />
+        </button>
+      ))}
+    </div>
+  );
+}
+export function Pages({
+  prev = "قبلی",
+  next = "بعدی",
+  total,
+  index,
+  go,
+}: {
+  prev?: string;
+  next?: string;
+  total: number;
+  index: number;
+  go: (n: number) => void;
+}) {
+  if (total < 2) return null;
+  return (
+    <div className="pages">
+      <button disabled={index <= 0} onClick={() => go(index - 1)}>
+        {prev}
+      </button>
+      {Array.from({ length: total }, (_, i) =>
+        i === 0 || i === total - 1 || Math.abs(i - index) <= 1 ? (
+          <button
+            className={i === index ? "primary" : "outline"}
+            key={i}
+            onClick={() => go(i)}
+          >
+            {fa(i + 1)}
+          </button>
+        ) : Math.abs(i - index) === 2 ? (
+          <span key={i}>…</span>
+        ) : null,
+      )}
+      <button disabled={index >= total - 1} onClick={() => go(index + 1)}>
+        {next}
+      </button>
+    </div>
+  );
+}
+export function Journal({ d }: { d: Data }) {
+  const v = prefs(d.settings, "blog");
+  const articles = d.content.filter((x) => x.kind === "post"),
+    post = articles.find((x) => x.id === d.route);
+  const topic = d.query.topic || "",
+    filtered = articles.filter((x) => !topic || x.topic === topic);
+  const index = Math.max(
+    0,
+    Math.min(
+      Math.ceil(filtered.length / 6) - 1,
+      Math.floor(Number(d.query.n) || 0),
+    ),
+  );
+  useEffect(() => {
+    if (post && !sessionStorage.getItem("article" + post.id)) {
+      sessionStorage.setItem("article" + post.id, "1");
+      send("article", { id: post.id });
+    }
+  }, [post]);
+  return (
+    <div className="journal">
+      <div>
+        {post ? (
+          <>
+            <h1>{post.title}</h1>
+            <p>
+              {post.topic} •{" "}
+              {new Date(post.created).toLocaleDateString("fa-IR")}
+            </p>
+            {post.image && (
+              <img className="articlePhoto" src={post.image} alt={post.title} />
+            )}
+            <p>{post.body}</p>
+            <a href="/shop">{v.browse}</a>
+          </>
+        ) : (
+          <>
+            <h1>{v.journal}</h1>
+            <div className="subgroups">
+              <a href="/blog">{v.articles}</a>
+              {Array.from(
+                new Set(articles.map((x) => x.topic).filter(Boolean)),
+              ).map((t) => (
+                <a
+                  key={t}
+                  aria-current={topic === t}
+                  href={"/blog?topic=" + encodeURIComponent(t)}
+                >
+                  {t}
+                </a>
+              ))}
+            </div>
+            <div className="postGrid">
+              {filtered.slice(index * 6, index * 6 + 6).map((x) => (
+                <a key={x.id} href={"/blog/" + x.id}>
+                  {x.image && <img src={x.image} alt="" />}
+                  <span>{x.topic}</span>
+                  <h3>{x.title}</h3>
+                  {x.body.slice(0, 95)}…
+                </a>
+              ))}
+            </div>
+            <Pages
+              total={Math.ceil(filtered.length / 6)}
+              index={index}
+              go={(n) =>
+                (location.href =
+                  "/blog?topic=" + encodeURIComponent(topic) + "&n=" + n)
+              }
+            />
+          </>
+        )}
+      </div>
+      <aside>
+        <h3>{v.popular}</h3>
+        {[...articles]
+          .sort((a, b) => b.views - a.views)
+          .slice(0, 5)
+          .map((x) => (
+            <a key={x.id} href={"/blog/" + x.id}>
+              {x.title}
+            </a>
+          ))}
+      </aside>
+    </div>
+  );
+}
+export function Outfit({
+  p,
+  d,
+  add,
+}: {
+  p: P;
+  d: Data;
+  add: (ids: string[]) => Promise<void>;
+}) {
+  const [picks, choose] = useState<Record<string, string>>({});
+  const v = prefs(d.settings, "product", p.id);
+  const items = [
+    p,
+    ...(v.outfitIds
+      ? selectedProducts(d.products, v.outfitIds, p.id).slice(0, 3)
+      : d.products
+          .filter(
+            (x) =>
+              x.categoryId !== p.categoryId &&
+              ["شلوار", "کیف", "کفش", "اکسسوری"].includes(x.category.name),
+          )
+          .slice(0, 3)),
+  ];
+  const included = items.filter((x) => picks[x.id]);
+  return items.length > 1 ? (
+    <section className="outfit">
+      <h2>{v.outfitTitle}</h2>
+      <div className="cards">
+        {items.map((x) => (
+          <div key={x.id}>
+            <a href={"/product/" + x.slug}>
+              <img className="hero" src={x.images[0]?.url} alt={x.name} />
+              <h3>{x.name}</h3>
+            </a>
+            <select
+              aria-label={"انتخاب " + x.name}
+              value={picks[x.id] || ""}
+              onChange={(e) => choose({ ...picks, [x.id]: e.target.value })}
+            >
+              <option value="">انتخاب رنگ و سایز</option>
+              {x.variants
+                .filter((v) => v.stock)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.color} • {v.size}
+                  </option>
+                ))}
+            </select>
+          </div>
+        ))}
+      </div>
+      <button
+        className="primary"
+        disabled={included.length < 2}
+        onClick={() => add(included.map((x) => picks[x.id]))}
+      >
+        {v.add} • {money(included.reduce((n, x) => n + (x.sale ?? x.price), 0))}
+      </button>
+    </section>
+  ) : null;
+}
