@@ -81,6 +81,34 @@ main()
         where: { id: order.id },
         data: { publicCode: require("crypto").randomBytes(12).toString("hex") },
       });
+    for (const img of await db.productImage.findMany({
+      where: {
+        url: { startsWith: "/trial-galleries/", endsWith: ".jpg" },
+      },
+    }))
+      await db.productImage.update({
+        where: { id: img.id },
+        data: { url: img.url.slice(0, -4) + ".webp" },
+      });
+    for (const item of await db.content.findMany({
+      where: {
+        OR: [
+          { image: { startsWith: "/trial-galleries/", endsWith: ".jpg" } },
+          { mobile: { startsWith: "/trial-galleries/", endsWith: ".jpg" } },
+        ],
+      },
+    }))
+      await db.content.update({
+        where: { id: item.id },
+        data: {
+          ...(item.image.endsWith(".jpg")
+            ? { image: item.image.slice(0, -4) + ".webp" }
+            : {}),
+          ...(item.mobile.endsWith(".jpg")
+            ? { mobile: item.mobile.slice(0, -4) + ".webp" }
+            : {}),
+        },
+      });
     if (process.env.DEMO !== "1") return;
     for (const [id, link] of [
       ["winter", "season"],

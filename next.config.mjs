@@ -2,6 +2,16 @@ export default {
   distDir: process.env.NODE_ENV === "production" ? ".next-prod" : ".next",
   devIndicators: false,
   experimental: { cpus: 2 },
+  async rewrites() {
+    return [
+      {
+        source: "/trial-galleries/:name.jpg",
+        destination: "/trial-galleries/:name.webp",
+      },
+      { source: "/logo.png", destination: "/logo.webp" },
+      { source: "/brand.png", destination: "/brand.webp" },
+    ];
+  },
   async headers() {
     const secure = [
       {key: "X-Content-Type-Options",value:"nosniff"},
