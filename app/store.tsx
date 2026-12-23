@@ -1186,7 +1186,7 @@ export default function Store({ data }: { data: StoreData }) {
                       <div key={v.id} className="bagRow">
                         <img
                           className="bagThumb"
-                          src={v.p.images[0]?.url || "/brand.png"}
+                          src={v.p.images[0]?.url || "/brand.webp"}
                           alt={v.p.name}
                         />
                         <div className="bagInfo">

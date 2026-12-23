@@ -188,10 +188,10 @@ const link = (title: string, value: string, icon?: string): Entry => ({
   ...(icon ? { icon } : {}),
 });
 export const base = {
-  logo: "/logo.png",
+  logo: "/logo.webp",
   mobileLogo: "",
-  footLogo: "/brand.png",
-  icon: "/brand.png",
+  footLogo: "/brand.webp",
+  icon: "/brand.webp",
   alt: "Balerin Boutique",
   seo: "بوتیک بالرین | پوشاک زنانه",
   description: "خرید آنلاین پوشاک زنانه، کیف، کفش و اکسسوری از بوتیک بالرین",
@@ -316,13 +316,20 @@ export const sorts = [
   "گران‌ترین",
 ];
 export function homepage(s: Record<string, string>): Home {
-  return {
+  const merged: Home = {
     ...base,
     questions: base.questions.map((q, i) =>
       i === 1 && s.eta ? { ...q, value: s.eta } : q,
     ),
     ...JSON.parse(s.homepage || "{}"),
   };
+  const fixLegacy = (u: string) =>
+    u === "/logo.png" ? "/logo.webp" : u === "/brand.png" ? "/brand.webp" : u;
+  merged.logo = fixLegacy(merged.logo);
+  merged.mobileLogo = fixLegacy(merged.mobileLogo);
+  merged.footLogo = fixLegacy(merged.footLogo);
+  merged.icon = fixLegacy(merged.icon);
+  return merged;
 }
 export const imagePath = /^(?:\/(?!\/)[\w./-]+|https:\/\/[^\s\\]+)$/;
 export const destination = /^(?:\/(?!\/)[^\s\\]*|https:\/\/[^\s\\]+)$/;

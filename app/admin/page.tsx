@@ -485,7 +485,7 @@ export default async function Admin({
             </a>
           </div>,
           <span className="productSummary">
-            <img src={p.images[0]?.url || "/brand.png"} alt="" />
+            <img src={p.images[0]?.url || "/brand.webp"} alt="" />
             <strong>{p.name}</strong>
             <span>{money(p.sale ?? p.price)}</span>
             <span>{fa(p.variants.reduce((n, v) => n + v.stock, 0))} عدد</span>
@@ -1262,7 +1262,7 @@ export default async function Admin({
       <div className="opsBar">
         <div>
           <a href="/admin">
-            <img src="/brand.png" alt="" />
+            <img src="/brand.webp" alt="" />
             پنل مدیریت بالرین
           </a>
           <a

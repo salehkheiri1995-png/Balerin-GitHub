@@ -145,11 +145,11 @@ export default function AccountPanel({
 
   const orderThumb = (o: (typeof u.orders)[number]) => {
     const first = o.items[0];
-    if (!first) return "/brand.png";
+    if (!first) return "/brand.webp";
     const prod = products.find((p) =>
       p.variants.some((v) => v.id === first.variantId),
     );
-    return prod?.images[0]?.url || "/brand.png";
+    return prod?.images[0]?.url || "/brand.webp";
   };
 
   const orderRow = (o: (typeof u.orders)[number]) => {
@@ -294,7 +294,7 @@ export default function AccountPanel({
                 <div className="ordItemRow" key={item.id}>
                   <div className="ordItemMain">
                     <img
-                      src={p?.images[0]?.url || "/brand.png"}
+                      src={p?.images[0]?.url || "/brand.webp"}
                       alt={item.name}
                       className="ordThumb"
                     />

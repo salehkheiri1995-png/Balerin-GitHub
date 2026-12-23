@@ -241,7 +241,7 @@ export function SavedItems({
       {items.map((p) => (
         <div key={p.id} className="savedCard">
           <a href={"/product/" + p.slug}>
-            <img src={p.images[0]?.url || "/brand.png"} alt="" />
+            <img src={p.images[0]?.url || "/brand.webp"} alt="" />
             <strong>{p.name}</strong> • {money(p.sale ?? p.price)}
           </a>
           <form

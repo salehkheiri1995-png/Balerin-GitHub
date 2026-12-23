@@ -428,7 +428,7 @@ export function Inventory({ items }: { items: Good[] }) {
         <div key={p.id} className="pcard invCard">
           <Form op="inventory" label="ذخیره این کالا">
             <div className="stockLine">
-              <img src={p.images[0]?.url || "/brand.png"} alt="" />
+              <img src={p.images[0]?.url || "/brand.webp"} alt="" />
               <a href={"?tab=3&focus=" + p.id}>
                 <strong>{p.name}</strong>
                 <small>{p.slug}</small>

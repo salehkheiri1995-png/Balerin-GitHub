@@ -34,7 +34,8 @@ export function Gallery({
       <h3>گالری و رنگ‌بندی</h3>
       <small>
         اولین تصویر، عکس اصلی محصول است. رنگ عکس را مطابق نام رنگ تنوع وارد
-        کنید.
+        کنید. همه عکس‌ها (حتی با فرمت JPG/PNG یا لینک) به‌طور خودکار به WebP
+        تبدیل می‌شوند.
       </small>
       <input
         type="hidden"
@@ -128,13 +129,33 @@ export function Gallery({
         <button
           disabled={busy || photos.length >= 12}
           type="button"
-          onClick={() => {
-            if (!/^(https:\/\/|\/[^/])/.test(url)) return;
-            P([...photos, { url, color: "" }]);
+          onClick={async () => {
+            const trimmed = url.trim();
+            if (!/^(https:\/\/|\/[^/])/.test(trimmed)) return;
+            if (trimmed.startsWith("https://")) {
+              B(true);
+              try {
+                const res = await fetch("/api/admin/image", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ url: trimmed }),
+                });
+                if (!res.ok) throw Error();
+                const { url: webpUrl } = await res.json();
+                P((prev) => [...prev, { url: webpUrl, color: "" }]);
+                U("");
+              } catch {
+                alert("دریافت یا تبدیل تصویر به WebP ناموفق بود");
+              } finally {
+                B(false);
+              }
+              return;
+            }
+            P([...photos, { url: trimmed, color: "" }]);
             U("");
           }}
         >
-          افزودن از آدرس
+          افزودن از آدرس (تبدیل به WebP)
         </button>
       </div>
       <h3>جدول تنوع‌ها</h3>

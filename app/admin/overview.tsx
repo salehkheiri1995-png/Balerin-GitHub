@@ -279,7 +279,7 @@ export async function Overview({ support }: { support: boolean }) {
                   : "?tab=3&q=" + encodeURIComponent(x.product.name)
               }
             >
-              <img alt="" src={x.product.images[0]?.url || "/brand.png"} />
+              <img alt="" src={x.product.images[0]?.url || "/brand.webp"} />
               <span>
                 {x.product.name}
                 <small>

@@ -10,7 +10,7 @@ export async function reviewPhoto(req: Request, userId: string) {
   const image = await sharp(data, { limitInputPixels: 18000000 })
     .rotate()
     .resize({ width: 1200, withoutEnlargement: true })
-    .webp()
+    .webp({ quality: 82 })
     .toBuffer();
   await mkdir("uploads", { recursive: true });
   const name = randomUUID() + ".webp";
