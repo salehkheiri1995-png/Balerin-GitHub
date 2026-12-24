@@ -23,6 +23,7 @@ import type { StoreData } from "../data";
 import { money, fa } from "../money";
 import { Journal } from "./inside";
 import { layout, ranked, inMenu } from "../showcase";
+import { descendantIds, flattenCategoryTree } from "../category-tree";
 import { send, fields } from "./action";
 type P = StoreData["products"][number];
 const url = (p: P) => "/product/" + p.slug;
@@ -139,10 +140,8 @@ export function Hero({ data: d, part }: { data: StoreData; part: string }) {
             : d.categories
                 .filter((c) => !c.parentId)
                 .map((c) => {
-                  const p = d.products.find(
-                    (x) =>
-                      x.categoryId === c.id || x.category.parentId === c.id,
-                  );
+                  const ids = descendantIds(d.categories, c.id);
+                  const p = d.products.find((x) => ids.has(x.categoryId));
                   return (
                     p && (
                       <a key={c.id} href={"/category/" + c.id}>
@@ -453,8 +452,17 @@ export function useTools(
                     </a>
                   ))}
                 {!h.customNav &&
-                  d.categories.map((x) => (
-                    <a key={x.id} href={"/category/" + x.id}>
+                  flattenCategoryTree(d.categories).map((x) => (
+                    <a
+                      key={x.id}
+                      href={"/category/" + x.id}
+                      style={
+                        x.depth > 0
+                          ? { paddingInlineStart: x.depth * 14 }
+                          : undefined
+                      }
+                    >
+                      {x.depth > 0 ? "↳ " : ""}
                       {x.name}
                     </a>
                   ))}

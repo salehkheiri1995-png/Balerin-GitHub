@@ -37,6 +37,7 @@ import {
 } from "./boutique";
 import { Menu } from "lucide-react";
 import { matches } from "../offers";
+import { ancestorsOf, descendantIds } from "../category-tree";
 import {
   isAddressComplete,
   shippingAllowedForAddress,
@@ -254,6 +255,8 @@ export default function Store({ data }: { data: StoreData }) {
     : 0;
   const totals = quote(sum, effectiveShipFee, coupon.percent);
   const category = categories.find((c) => c.id === route);
+  const routeCategoryIds = category ? descendantIds(categories, route) : null;
+  const groupCategoryIds = group ? descendantIds(categories, group) : null;
   const compare = useCompare(products, prefs(settings, "compare"));
   const activeFilters = [
     group,
@@ -268,7 +271,7 @@ export default function Store({ data }: { data: StoreData }) {
     (x) =>
       (page !== "collection" ||
         (collection && (!collection.codes || matches(collection, x.slug)))) &&
-      (!category || x.categoryId === route || x.category.parentId === route) &&
+      (!routeCategoryIds || routeCategoryIds.has(x.categoryId)) &&
       (page !== "favorites" || likes.includes(x.id)),
   );
   const choices = scoped.flatMap((x) => x.variants);
@@ -276,7 +279,7 @@ export default function Store({ data }: { data: StoreData }) {
     [...new Set(values)].map((x) => <option key={x}>{x}</option>);
   const items = scoped.filter(
     (p) =>
-      (!group || p.categoryId === group) &&
+      (!groupCategoryIds || groupCategoryIds.has(p.categoryId)) &&
       (!discount || !!p.sale) &&
       (!query.q ||
         [p.name, p.slug, p.brand, p.category.name, p.summary]
@@ -833,8 +836,14 @@ export default function Store({ data }: { data: StoreData }) {
           <>
             {v.trail && (
               <div className="crumb">
-                <a href="/">فروشگاه</a> /{" "}
-                <a href={"/category/" + p.categoryId}>{p.category.name}</a> /{" "}
+                <a href="/">فروشگاه</a>
+                {ancestorsOf(categories, p.categoryId).map((c) => (
+                  <Fragment key={c.id}>
+                    {" / "}
+                    <a href={"/category/" + c.id}>{c.name}</a>
+                  </Fragment>
+                ))}
+                {" / "}
                 {p.name}
               </div>
             )}

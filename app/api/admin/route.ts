@@ -159,6 +159,19 @@ async function run(b: Record<string, string>) {
     } else if (op === "dropMember") {
       await t.inbox.delete({ where: { id, kind: "newsletter" } });
     } else if (op === "product") {
+      check(b.name?.trim(), "نام محصول را وارد کنید");
+      check(b.categoryId?.trim(), "دسته‌بندی محصول را انتخاب کنید");
+      check(
+        b.slug?.trim() && /^[a-z0-9-]+$/.test(b.slug.trim()),
+        "نشانی لاتین باید فقط شامل حروف کوچک انگلیسی، عدد و خط تیره باشد",
+      );
+      check(b.brand?.trim(), "نام برند را وارد کنید");
+      check(
+        Number(b.price) > 0 && Number.isInteger(Number(b.price)),
+        "قیمت محصول باید عددی بزرگ‌تر از صفر باشد",
+      );
+      check(b.summary?.trim(), "خلاصه کوتاه محصول را وارد کنید");
+      check(b.description?.trim(), "توضیحات محصول را وارد کنید");
       const p = z
         .object({
           name: str,
@@ -167,7 +180,7 @@ async function run(b: Record<string, string>) {
           categoryId: str,
           price: amount.positive(),
           summary: str,
-          features: str,
+          features: z.string().trim().max(300).default(""),
           fabric: z.string().max(200).optional(),
           length: z.string().max(200).optional(),
           weight: z.string().max(200).optional(),
@@ -188,31 +201,56 @@ async function run(b: Record<string, string>) {
                     row.every((cell) => cell.trim()),
                 )
               );
-            })
+            }, "فرمت جدول سایزبندی معتبر نیست")
             .optional(),
           description: z.string().min(1).max(8000),
         })
         .parse(b);
+      const duplicateSlug = await t.product.findFirst({
+        where: { slug: p.slug, ...(id ? { NOT: { id } } : {}) },
+        select: { id: true },
+      });
+      check(
+        !duplicateSlug,
+        "این نشانی (کد محصول) قبلاً برای کالای دیگری ثبت شده است",
+      );
+      if (b.sale)
+        check(
+          Number(b.sale) > 0 && Number(b.sale) < p.price,
+          "قیمت ویژه باید کمتر از قیمت اصلی باشد",
+        );
       const sale = b.sale ? amount.positive().lt(p.price).parse(b.sale) : null;
+      const rawImages = (b.images || "").trim().split(/\r?\n/).filter(Boolean);
+      check(rawImages.length >= 1, "حداقل یک تصویر برای محصول اضافه کنید");
+      check(rawImages.length <= 12, "حداکثر ۱۲ تصویر مجاز است");
       const images = z
         .array(str.regex(/^(https:\/\/[^\s]+|\/(?!\/)(?!.*\.\.)[\w./-]+)$/))
         .min(1)
         .max(12)
-        .parse(b.images.trim().split(/\r?\n/))
+        .parse(rawImages)
         .map((url, position) => ({
           url,
           position,
           color: (b.imageColors || "").split(",")[position]?.trim() || "",
         }));
-      const variants = b.variants
+      const rawVariants = (b.variants || "")
         .trim()
         .split(/\r?\n/)
-        .map((line) => {
-          const [size, color, stock] = z
-            .tuple([str, str, amount])
-            .parse(line.split(","));
-          return { size, color, stock };
-        });
+        .filter(Boolean);
+      check(
+        rawVariants.length >= 1,
+        "حداقل یک تنوع سایز و رنگ برای محصول ثبت کنید",
+      );
+      const seenVariant = new Set<string>();
+      const variants = rawVariants.map((line) => {
+        const [size, color, stock] = z
+          .tuple([str, str, amount])
+          .parse(line.split(","));
+        const key = `${size}:::${color}`;
+        check(!seenVariant.has(key), "ترکیب سایز و رنگ تکراری است");
+        seenVariant.add(key);
+        return { size, color, stock };
+      });
       const data = {
         ...p,
         sale,
@@ -287,20 +325,52 @@ async function run(b: Record<string, string>) {
       );
       await t.product.delete({ where: { id } });
     } else if (op === "category") {
+      check(b.name?.trim(), "نام دسته‌بندی را وارد کنید");
       const name = str.parse(b.name),
         parentId = b.parentId ? str.parse(b.parentId) : null;
+      const dup = await t.category.findFirst({
+        where: { name, ...(id ? { NOT: { id } } : {}) },
+        select: { id: true },
+      });
+      check(!dup, "این نام دسته‌بندی قبلاً ثبت شده است");
       if (parentId) {
-        check(parentId !== id);
-        await t.category.findFirstOrThrow({
-          where: { id: parentId, parentId: null },
+        check(parentId !== id, "دسته نمی‌تواند والد خودش باشد");
+        const allCats = await t.category.findMany({
+          select: { id: true, parentId: true },
         });
-        if (id) check(!(await t.category.count({ where: { parentId: id } })));
+        const byId = new Map(allCats.map((c) => [c.id, c]));
+        check(byId.has(parentId), "دسته والد انتخاب‌شده معتبر نیست");
+        let cursor: string | null = parentId;
+        let depth = 0;
+        const visited = new Set<string>();
+        while (cursor) {
+          check(
+            cursor !== id,
+            "دسته نمی‌تواند زیرمجموعه خودش یا یکی از زیردسته‌هایش باشد",
+          );
+          check(!visited.has(cursor), "ساختار درخت دسته‌بندی نامعتبر است");
+          visited.add(cursor);
+          depth++;
+          check(depth <= 12, "حداکثر ۱۲ سطح زیرمجموعه مجاز است");
+          cursor = byId.get(cursor)?.parentId || null;
+        }
       }
       if (id)
         await t.category.update({ where: { id }, data: { name, parentId } });
       else await t.category.create({ data: { name, parentId } });
     } else if (op === "dropCategory") {
-      check(!(await t.content.count({ where: { link: "/category/" + id } })));
+      check(
+        !(await t.product.count({ where: { categoryId: id } })),
+        "این دسته‌بندی دارای محصول است و نمی‌توان آن را حذف کرد",
+      );
+      check(
+        !(await t.category.count({ where: { parentId: id } })),
+        "ابتدا زیردسته‌های این دسته‌بندی را حذف یا جابه‌جا کنید",
+      );
+      check(
+        !(await t.content.count({ where: { link: "/category/" + id } })),
+        "این دسته‌بندی در بنر یا محتوای ویترین استفاده شده است",
+      );
       await t.category.delete({ where: { id } });
     } else if (op === "order") {
       const o = await t.order.findUniqueOrThrow({ where: { id } });

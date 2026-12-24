@@ -6,10 +6,13 @@ import type { StoreData as Data } from "../data";
 import { useEffect, useState } from "react";
 import { send } from "./action";
 import { fa, money } from "../money";
+import { ancestorsOf, descendantIds, flattenCategoryTree } from "../category-tree";
 import { ChevronLeft, Columns3, Grid2X2, Grid3X3, Search } from "lucide-react";
 type P = Data["products"][number];
 export function Mega({ d }: { d: Data }) {
   const [term, set] = useState("");
+  const flat = flattenCategoryTree(d.categories);
+  const roots = flat.filter((c) => c.depth === 0);
   return (
     <details
       className="mega"
@@ -26,29 +29,44 @@ export function Mega({ d }: { d: Data }) {
           onChange={(e) => set(e.target.value)}
         />
         <div>
-          {d.categories
-            .filter(
-              (c) =>
-                !c.parentId &&
-                (c.name.includes(term) ||
-                  d.categories.some(
-                    (x) => x.parentId === c.id && x.name.includes(term),
-                  )),
-            )
-            .map((c) => (
-              <div key={c.id}>
-                <a href={"/category/" + c.id}>
-                  <b>{c.name}</b>
-                </a>
-                {d.categories
-                  .filter((x) => x.parentId === c.id)
-                  .map((x) => (
-                    <a key={x.id} href={"/category/" + x.id}>
+          {roots
+            .filter((root) => {
+              if (!term.trim()) return true;
+              const ids = descendantIds(d.categories, root.id);
+              return d.categories.some(
+                (x) => ids.has(x.id) && x.name.includes(term.trim()),
+              );
+            })
+            .map((root) => {
+              const ids = descendantIds(d.categories, root.id);
+              const subItems = flat.filter(
+                (x) =>
+                  x.id !== root.id &&
+                  ids.has(x.id) &&
+                  (!term.trim() || x.name.includes(term.trim())),
+              );
+              return (
+                <div key={root.id}>
+                  <a href={"/category/" + root.id}>
+                    <b>{root.name}</b>
+                  </a>
+                  {subItems.map((x) => (
+                    <a
+                      key={x.id}
+                      href={"/category/" + x.id}
+                      style={
+                        x.depth > 1
+                          ? { paddingInlineStart: (x.depth - 1) * 12 }
+                          : undefined
+                      }
+                    >
+                      {x.depth > 1 ? "↳ " : ""}
                       {x.name}
                     </a>
                   ))}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           <div>
             <a href="/shop">{homepage(d.settings).all}</a>
             {d.content
@@ -88,7 +106,7 @@ export function Crumb({ d }: { d: Data }) {
     pay: "پرداخت",
   };
   const cat = d.categories.find((x) => x.id === d.route),
-    parent = d.categories.find((x) => x.id === cat?.parentId),
+    ancestors = cat ? ancestorsOf(d.categories, cat.id).slice(0, -1) : [],
     item = d.content.find((x) => x.id === d.route);
   if (d.page === "product" || (!d.page && !d.query.q)) return null;
   return (
@@ -101,12 +119,12 @@ export function Crumb({ d }: { d: Data }) {
           <ChevronLeft />
         </>
       )}
-      {parent && (
-        <>
-          <a href={"/category/" + parent.id}>{parent.name}</a>
+      {ancestors.map((a) => (
+        <span key={a.id} style={{ display: "contents" }}>
+          <a href={"/category/" + a.id}>{a.name}</a>
           <ChevronLeft />
-        </>
-      )}
+        </span>
+      ))}
       {d.page === "blog" && item && (
         <>
           <a href="/blog">مجله</a>

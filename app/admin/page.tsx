@@ -1,5 +1,21 @@
 import { Analytics, Inventory, Orders, CouponEditor } from "./commerce";
 import { Gallery, Studio } from "./studio";
+import ProductEditor from "./product-editor";
+import {
+  BulkAndExcelManager,
+  CategoryManager,
+  ProductCatalog,
+  QuickInventory,
+  ReviewsManager,
+  WatchlistManager,
+} from "./catalog-hub";
+import {
+  AlertCenter,
+  MessagesManager,
+  PaymentsLedger,
+  ReturnsManager,
+  TicketsManager,
+} from "./ops-hub";
 import { Overview, Sidebar } from "./overview";
 import { Store, Bell, Search, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -140,51 +156,42 @@ export default async function Admin({
   );
   const products = () =>
     db.product.findMany({
-      include: { images: { orderBy: { position: "asc" } }, variants: true },
+      include: {
+        images: { orderBy: { position: "asc" } },
+        variants: true,
+        category: { select: { name: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
+  const toSummary = (list: Awaited<ReturnType<typeof products>>) =>
+    list.map((p) => ({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      brand: p.brand,
+      price: p.price,
+      sale: p.sale,
+      active: p.active,
+      categoryId: p.categoryId,
+      categoryName: p.category.name,
+      image: p.images[0]?.url || "/brand.webp",
+      variants: p.variants.map((v) => ({
+        id: v.id,
+        size: v.size,
+        color: v.color,
+        stock: v.stock,
+      })),
+    }));
   function product(p?: Awaited<ReturnType<typeof products>>[number]) {
     return (
-      <>
-        <Form op="product">
-          {hidden(p?.id || "")}
-          {field("name", "نام", p?.name)}
-          {field("slug", "نشانی لاتین با خط تیره", p?.slug)}
-          {field("brand", "برند", p?.brand || "Balerin")}دسته{" "}
-          {catSelect("categoryId", p?.categoryId)}
-          {field("price", "تومان", p?.price + "", "number")}
-          {field("sale", "قیمت ویژه", String(p?.sale || ""), "number")}
-          {field("summary", "خلاصه", p?.summary)}
-          {field("fabric", "جنس", p?.fabric)}
-          {field("length", "قد", p?.length)}
-          {field("weight", "ضخامت", p?.weight)}
-          {field("wash", "نحوه شست‌وشو", p?.wash)}
-          {field("features", "ویژگی‌ها", p?.features)}
-          <label>
-            جدول سایزبندی به سانتی‌متر، هر سطر با ویرگول انگلیسی جدا شود
-            <textarea
-              name="sizeChart"
-              rows={5}
-              placeholder={"سایز,دور سینه,قد\nM,۹۶,۷۰"}
-              defaultValue={p?.sizeChart}
-            />
-          </label>
-          <label>
-            شرح
-            <textarea name="description" defaultValue={p?.description} />
-          </label>
-          <Gallery images={p?.images || []} variants={p?.variants || []} />
-          <label>
-            <input
-              name="active"
-              type="checkbox"
-              defaultChecked={p?.active ?? true}
-            />
-            فعال
-          </label>
-        </Form>
-        {p && remove("delete", p.id)}
-      </>
+      <ProductEditor
+        product={p}
+        categories={cats.map((c) => ({
+          id: c.id,
+          name: c.name,
+          parentId: c.parentId,
+        }))}
+      />
     );
   }
   function category(c?: (typeof cats)[number]) {
@@ -237,7 +244,7 @@ export default async function Admin({
         }))}
       />
     );
-  if (i === 30) top = <Inventory items={await products()} />;
+  if (i === 30) top = <QuickInventory items={toSummary(await products())} />;
   if (i === 31)
     top = (
       <Studio
@@ -319,74 +326,62 @@ export default async function Admin({
       db.inbox.count({ where: { kind: "feedback", done: false } }),
     ]);
     top = (
-      <>
-        <div className="alertGrid">
-          {(
-            [
-              ["سفارش در انتظار پرداخت", waiting, 1],
-              ["درخواست مرجوعی", requests, 22],
-              ["تنوع کم‌موجود", stock, 30],
-              ["پشتیبانی", tickets, 29],
-              ["پیام بررسی‌نشده", feedback, 19],
-              ["نظر بررسی‌نشده", reviews, 2],
-            ] as const
-          ).map(([name, count, k]) => (
-            <a className="pcard" key={name} href={"?tab=" + k}>
-              {name}
-              <b>{fa(count)}</b>
-            </a>
-          ))}
-        </div>
-        <Form op="broadcast" label="ارسال اعلان داخلی">
-          <h3>پیام به حساب مشتریان</h3>
-          <p>فقط برای مشتریانی که دریافت اطلاعیه فروشگاه را فعال کرده‌اند.</p>
-          <select name="audience">
-            <option value="all">همه مشترکان</option>
-            <option value="buyers">خریداران</option>
-            <option value="watch">منتظران موجودی</option>
-          </select>
-          <textarea required name="body" minLength={2} maxLength={800} />
-        </Form>
-      </>
+      <AlertCenter
+        tiles={[
+          { key: "orders", label: "سفارش در انتظار پرداخت", count: waiting, tab: 1, tone: "warn" },
+          { key: "returns", label: "درخواست مرجوعی", count: requests, tab: 22, tone: "danger" },
+          { key: "stock", label: "تنوع کم‌موجود", count: stock, tab: 30, tone: "warn" },
+          { key: "tickets", label: "تیکت پشتیبانی باز", count: tickets, tab: 29, tone: "danger" },
+          { key: "feedback", label: "پیام بررسی‌نشده", count: feedback, tab: 19, tone: "info" },
+          { key: "reviews", label: "نظر در انتظار تأیید", count: reviews, tab: 2, tone: "info" },
+        ]}
+      />
     );
   }
-  if (i === 2)
-    for (const r of await db.productReview.findMany({
-      where: pending ? { approved: false } : undefined,
-      include: { product: true },
+  if (i === 2) {
+    const revList = await db.productReview.findMany({
+      include: {
+        product: {
+          include: { images: { orderBy: { position: "asc" }, take: 1 } },
+        },
+      },
       orderBy: [{ approved: "asc" }, { id: "desc" }],
-    }))
-      add(
-        (r.question ? "پرسش • " : "نظر • ") +
-          r.product.name +
-          " ★ " +
-          (r.rating || "—") +
-          " • " +
-          r.body,
-        <Form op="review">
-          {r.photo && <img src={r.photo} width="170" alt="تصویر نظر" />}
-          {hidden(r.id)}
-          <label>
-            پاسخ فروشگاه
-            <textarea name="answer" maxLength={1500} defaultValue={r.answer} />
-          </label>
-          <input type="checkbox" name="active" defaultChecked={r.approved} />
-          انتشار
-        </Form>,
-      );
+    });
+    top = (
+      <ReviewsManager
+        initialPending={Boolean(pending)}
+        items={revList.map((r) => ({
+          id: r.id,
+          productId: r.productId,
+          productName: r.product.name,
+          productSlug: r.product.slug,
+          productImage: r.product.images[0]?.url || "/brand.webp",
+          question: r.question,
+          rating: r.rating,
+          body: r.body,
+          photo: r.photo,
+          answer: r.answer,
+          approved: r.approved,
+        }))}
+      />
+    );
+  }
   if (i === 3 && (focus || create)) {
     const p = focus
       ? (await products()).find((p) => p.id === focus)
       : undefined;
-    top = (
-      <div className="pcard editProduct">
-        <div className="phead">
-          <h3>{focus ? p?.name : "افزودن پوشاک و اکسسوری"}</h3>
-          <a href="?tab=3">فهرست محصولات ←</a>
+    top =
+      !focus || p ? (
+        product(p)
+      ) : (
+        <div className="pcard">
+          <div className="phead">
+            <h3>محصول پیدا نشد</h3>
+            <a href="?tab=3">فهرست محصولات ←</a>
+          </div>
+          <p>این کالا پیدا نشد یا حذف شده است.</p>
         </div>
-        {!focus || p ? product(p) : "این کالا پیدا نشد."}
-      </div>
-    );
+      );
   } else if (i === 3) {
     const trial =
       a.role === "SUPER_ADMIN"
@@ -436,68 +431,36 @@ export default async function Admin({
             )}
           </div>
         )}
-        <div className="toolLine">
-          <a className="primary" href="?tab=3&new=1">
-            + افزودن محصول
-          </a>
-          <a className="outline" href="?tab=30">
-            مدیریت موجودی
-          </a>
-          <a className="outline" href="?tab=23">
-            ویرایش گروهی
-          </a>
-        </div>
-        <form className="filtersPro">
-          <input type="hidden" name="tab" value="3" />
-          <select name="cat" defaultValue={cat}>
-            <option value="">همه دسته‌ها</option>
-            {cats.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select name="publication" defaultValue={publication}>
-            <option value="">همه وضعیت‌ها</option>
-            <option value="yes">فعال</option>
-            <option value="no">غیرفعال</option>
-          </select>
-          <button>اعمال فیلتر</button>
-          <a href="?tab=3">پاک کردن</a>
-        </form>
+        <ProductCatalog
+          items={toSummary(await products())}
+          categories={cats.map((c) => ({
+            id: c.id,
+            name: c.name,
+            parentId: c.parentId,
+          }))}
+          initialCat={cat || ""}
+          initialPub={publication || ""}
+          initialLow={Boolean(low)}
+        />
       </>
     );
-    for (const p of await products())
-      if (
-        (!cat || p.categoryId === cat) &&
-        (!publication || p.active === (publication === "yes")) &&
-        (!low || (p.active && p.variants.some((v) => v.stock <= 3)))
-      )
-        add(
-          p.name + " • " + money(p.price) + (p.active ? "" : " • غیرفعال"),
-          <div className="toolLine">
-            <a className="primary" href={"?tab=3&focus=" + p.id}>
-              ویرایش محصول
-            </a>
-            <a href={"/product/" + p.slug}>نمایش کالا</a>
-            <a href={"?tab=35&stage=product&focus=" + p.id}>
-              تنظیم صفحه این کالا
-            </a>
-          </div>,
-          <span className="productSummary">
-            <img src={p.images[0]?.url || "/brand.webp"} alt="" />
-            <strong>{p.name}</strong>
-            <span>{money(p.sale ?? p.price)}</span>
-            <span>{fa(p.variants.reduce((n, v) => n + v.stock, 0))} عدد</span>
-            <em data-state={p.active ? 4 : 5}>
-              {p.active ? "فعال" : "غیرفعال"}
-            </em>
-          </span>,
-        );
   }
   if (i === 4) {
-    top = category();
-    for (const c of cats) add(c.name, category(c));
+    const counts = await db.product.groupBy({
+      by: ["categoryId"],
+      _count: { id: true },
+    });
+    const countMap = new Map(counts.map((x) => [x.categoryId, x._count.id]));
+    top = (
+      <CategoryManager
+        categories={cats.map((c) => ({
+          id: c.id,
+          name: c.name,
+          parentId: c.parentId,
+          productCount: countMap.get(c.id) || 0,
+        }))}
+      />
+    );
   }
   if (i === 5) {
     const list = await db.user.findMany({
@@ -775,29 +738,31 @@ export default async function Admin({
           />
         </Form>,
       );
-  if (i === 9)
-    add(
-      "درگاه‌های فعال",
-      (await paymentOptions()).map((x) => x.label).join("، ") ||
-        "درگاهی تنظیم نشده است",
+  if (i === 9) {
+    const [gateways, pays] = await Promise.all([
+      paymentOptions(),
+      db.payment.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 500,
+        include: { order: { select: { publicCode: true } } },
+      }),
+    ]);
+    top = (
+      <PaymentsLedger
+        activeGateways={gateways.map((x) => x.label)}
+        canConfigure={a.role === "SUPER_ADMIN"}
+        payments={pays.map((p) => ({
+          id: p.authority,
+          orderId: p.orderId,
+          orderCode: p.order.publicCode || p.orderId,
+          provider: providerName(p.authority),
+          amount: p.amount,
+          reference: p.reference,
+          date: date(p.createdAt),
+        }))}
+      />
     );
-  if (i === 9)
-    for (const p of await db.payment.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 500,
-    }))
-      add(
-        p.orderId +
-          " • " +
-          providerName(p.authority) +
-          " • " +
-          money(p.amount) +
-          " • " +
-          (p.reference || "در انتظار"),
-        <a href={"?tab=1&focus=" + p.orderId}>
-          {date(p.createdAt)} • جزئیات سفارش ←
-        </a>,
-      );
+  }
   if (i === 10 || i === 28)
     for (const s of await db.smsLog.findMany({
       where:
@@ -1070,85 +1035,112 @@ export default async function Admin({
         )),
       );
   }
-  if (i === 19 || i === 20)
+  if (i === 19) {
+    const msgs = await db.inbox.findMany({
+      where: { kind: "feedback" },
+      orderBy: [{ done: "asc" }, { created: "desc" }],
+    });
+    top = (
+      <MessagesManager
+        items={msgs.map((m) => ({
+          id: m.id,
+          contact: m.contact,
+          body: m.body,
+          date: date(m.created),
+          done: m.done,
+        }))}
+      />
+    );
+  }
+  if (i === 20)
     for (const m of await db.inbox.findMany({
-      where: { kind: i === 19 ? "feedback" : "newsletter" },
+      where: { kind: "newsletter" },
       orderBy: { created: "desc" },
     }))
       add(
-        m.contact + " • " + date(m.created) + (m.done ? " • بررسی شد" : ""),
+        m.contact + " • " + date(m.created),
         <>
           {m.body}
-          {i === 20 && remove("dropMember", m.id)}
-          {!m.done && i === 19 && (
-            <Form op="handled" label="بررسی شد">
-              {hidden(m.id)}
-            </Form>
-          )}
+          {remove("dropMember", m.id)}
         </>,
       );
-  if (i === 21)
-    for (const x of await db.watch.findMany({
-      include: { user: true, variant: { include: { product: true } } },
-    }))
-      add(
-        x.variant.product.name +
-          " • " +
-          x.variant.color +
-          " • " +
-          x.variant.size,
-        x.user.phone,
-      );
-  if (i === 22)
-    for (const r of await db.returnCase.findMany({
+  if (i === 21) {
+    const watches = await db.watch.findMany({
+      include: {
+        user: true,
+        variant: {
+          include: {
+            product: {
+              include: { images: { orderBy: { position: "asc" }, take: 1 } },
+            },
+          },
+        },
+      },
+    });
+    top = (
+      <WatchlistManager
+        rows={watches.map((x) => ({
+          id: x.variantId + ":" + x.userId,
+          userId: x.userId,
+          userPhone: x.user.phone,
+          userName: x.user.name,
+          variantId: x.variantId,
+          size: x.variant.size,
+          color: x.variant.color,
+          stock: x.variant.stock,
+          productId: x.variant.productId,
+          productName: x.variant.product.name,
+          productSlug: x.variant.product.slug,
+          productImage: x.variant.product.images[0]?.url || "/brand.webp",
+        }))}
+      />
+    );
+  }
+  if (i === 22) {
+    const cases = await db.returnCase.findMany({
       include: { order: { include: { user: true, items: true } } },
       orderBy: { created: "desc" },
-    }))
-      add(
-        r.orderId + " • " + r.order.user.phone + " • " + r.status,
-        <>
-          <p>
-            {r.reason} • {r.method}
-          </p>
-          <p>
-            {r.order.items.map((x) => x.name).join("، ")} •{" "}
-            {money(r.order.total)}
-          </p>
-          <p>{r.note}</p>
-          {!["رد شده", "بازپرداخت ثبت شد"].includes(r.status) && (
-            <Form op="return">
-              {hidden(r.id)}
-              <select name="status">
-                <option>
-                  {r.status === "ثبت شده"
-                    ? "تأیید اولیه"
-                    : r.status === "تأیید اولیه"
-                      ? "دریافت کالا"
-                      : "بازپرداخت ثبت شد"}
-                </option>
-                <option>رد شده</option>
-              </select>
-              <textarea
-                name="note"
-                required
-                placeholder="توضیح برای مشتری یا مرجع تسویه دستی"
-              />
-              <p>ثبت وضعیت به‌تنهایی وجهی منتقل نمی‌کند.</p>
-            </Form>
-          )}
-        </>,
-      );
-  if (i === 23)
+    });
     top = (
-      <>
-        <Sheet />
-        <Bulk
-          items={await db.product.findMany({
-            select: { id: true, name: true },
-          })}
-        />
-      </>
+      <ReturnsManager
+        items={cases.map((r) => ({
+          id: r.id,
+          orderId: r.orderId,
+          orderCode: r.order.publicCode || r.orderId,
+          userId: r.order.userId,
+          phone: r.order.user.phone,
+          status: r.status,
+          reason: r.reason,
+          method: r.method,
+          note: r.note,
+          total: r.order.total,
+          items: r.order.items.map((x) => x.name),
+          date: date(r.created),
+        }))}
+      />
     );
+  }
+  if (i === 23) {
+    const bulkItems = await db.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        images: { orderBy: { position: "asc" }, take: 1 },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    top = (
+      <BulkAndExcelManager
+        items={bulkItems.map((x) => ({
+          id: x.id,
+          name: x.name,
+          price: x.price,
+          image: x.images[0]?.url || "/brand.webp",
+        }))}
+      />
+    );
+  }
   if (i === 24)
     top = (
       <>
@@ -1203,48 +1195,32 @@ export default async function Admin({
       },
       orderBy: { created: "asc" },
     });
-    for (const m of threads)
-      add(
-        [
-          customers.find((c) => c.id === m.contact)?.phone,
-          m.department,
-          m.subject,
-          m.orderCode,
-          date(m.created),
-          m.done ? "پاسخ داده شد" : "منتظر پاسخ",
-          m.body.slice(0, 65),
-        ].join(" • "),
-        <>
-          <div className="thread">
-            <p>{m.body}</p>
-            {replies
-              .filter(
-                (x) =>
-                  x.kind === "reply:" + m.id || x.kind === "follow:" + m.id,
-              )
-              .map((x) => (
-                <p key={x.id} className={x.done ? "answer" : ""}>
-                  <small>
-                    {x.done ? "مدیریت" : "مشتری"} • {date(x.created)}
-                  </small>
-                  {x.body}
-                </p>
-              ))}
-          </div>
-          {!m.done && (
-            <Form op="answerTicket" label="ارسال پاسخ">
-              {hidden(m.id)}
-              <textarea
-                required
-                name="reply"
-                placeholder="پاسخ به مشتری"
-                minLength={2}
-                maxLength={1600}
-              />
-            </Form>
-          )}
-        </>,
-      );
+    top = (
+      <TicketsManager
+        items={threads.map((m) => ({
+          id: m.id,
+          userId: m.contact,
+          phone: customers.find((c) => c.id === m.contact)?.phone || "",
+          department: m.department,
+          subject: m.subject,
+          orderCode: m.orderCode,
+          date: date(m.created),
+          done: m.done,
+          body: m.body,
+          replies: replies
+            .filter(
+              (x) =>
+                x.kind === "reply:" + m.id || x.kind === "follow:" + m.id,
+            )
+            .map((x) => ({
+              id: x.id,
+              body: x.body,
+              fromAdmin: x.done,
+              date: date(x.created),
+            })),
+        }))}
+      />
+    );
   }
   const filterParams = new URLSearchParams({
     ...(cat ? { cat } : {}),
@@ -1401,11 +1377,6 @@ export default async function Admin({
               active={await paymentOptions()}
             />
           )}
-          {i === 9 && a.role === "SUPER_ADMIN" && (
-            <a className="outline" href="?tab=25">
-              تنظیمات درگاه پرداخت
-            </a>
-          )}
           {top}
           {(!!rows.length || !!q) && (
             <form className="pSearch">
@@ -1436,8 +1407,7 @@ export default async function Admin({
               {r.body}
             </details>
           ))}
-          {i !== 35 &&
-            i !== 1 &&
+          {![1, 2, 3, 4, 9, 19, 21, 22, 23, 29, 30, 32, 35].includes(i) &&
             !filtered.length &&
             ((!top && ![0, 25, 26, 27].includes(i)) ||
               q ||
