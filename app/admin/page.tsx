@@ -1,5 +1,5 @@
-import { Analytics, Inventory, Orders, CouponEditor } from "./commerce";
-import { Gallery, Studio } from "./studio";
+import { Orders } from "./commerce";
+import { Studio } from "./studio";
 import ProductEditor from "./product-editor";
 import {
   BulkAndExcelManager,
@@ -24,6 +24,22 @@ import {
   CustomersManager,
   NewsletterManager,
 } from "./growth-hub";
+import {
+  BannersManager,
+  CollectionsManager,
+  JournalManager,
+} from "./content-hub";
+import {
+  AuditLogHub,
+  DispatchLogHub,
+  ProductReportHub,
+  SalesReportHub,
+} from "./reports-hub";
+import {
+  GeneralSettingsHub,
+  ManagersHub,
+  ShippingManager,
+} from "./settings-hub";
 import { Overview, Sidebar } from "./overview";
 import { Store, Bell, Search, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -38,8 +54,7 @@ import { adminPayment } from "../../payment-config";
 import GatewayPanel from "./gateway-panel";
 import { providerName, paymentOptions } from "../../gateway";
 import { db, identity } from "../../lib";
-import { states, money, fa } from "../../money";
-import { Picker, Upload, Sheet, Bulk, Sales } from "./controls";
+import { states, fa } from "../../money";
 import Form from "./form";
 import HomeEditor from "./home-editor";
 import Interior from "./interior";
@@ -83,24 +98,6 @@ const tabs = [
   "مدیریت صفحه اصلی",
   "صفحات داخلی",
 ];
-function field(name: string, title: string, value = "", type = "text") {
-  return (
-    <label>
-      {title}
-      <input name={name} type={type} defaultValue={value} />
-    </label>
-  );
-}
-function hidden(id: string) {
-  return <input type="hidden" name="id" value={id} />;
-}
-function remove(op: string, id: string) {
-  return (
-    <Form op={op} label="حذف">
-      {hidden(id)}
-    </Form>
-  );
-}
 export default async function Admin({
   searchParams,
 }: {
@@ -152,16 +149,6 @@ export default async function Admin({
     db.order.count({ where: { status: { in: states.slice(1, 3) } } }),
   ]);
   const cats = await db.category.findMany();
-  const catSelect = (key: string, val?: string | null) => (
-    <select name={key} defaultValue={val || ""}>
-      <option value="">بدون والد</option>
-      {cats.map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.name}
-        </option>
-      ))}
-    </select>
-  );
   const products = () =>
     db.product.findMany({
       include: {
@@ -202,28 +189,11 @@ export default async function Admin({
       />
     );
   }
-  function category(c?: (typeof cats)[number]) {
-    return (
-      <>
-        <Form op="category">
-          {hidden(c?.id || "")}
-          {field("name", "نام دسته", c?.name)}والد{" "}
-          {catSelect("parentId", c?.parentId)}
-        </Form>
-        {c && remove("dropCategory", c.id)}
-      </>
-    );
-  }
   const rows: {
     title: string;
     preview?: React.ReactNode;
     body: React.ReactNode;
   }[] = [];
-  const add = (
-    title: string,
-    body: React.ReactNode,
-    preview?: React.ReactNode,
-  ) => rows.push({ title, body, preview });
   const date = (d: Date) => d.toLocaleString("fa-IR");
   let top: React.ReactNode;
   if (i === 0) top = <Overview support={a.role === "SUPPORT"} />;
@@ -577,178 +547,57 @@ export default async function Admin({
       db.order.groupBy({ by: ["shipping"], _count: { id: true } }),
     ]);
     const usageMap = new Map(usage.map((u) => [u.shipping, u._count.id]));
-    const shippingForm = (s?: (typeof methods)[number]) => (
-      <Form op="shipping" label={s ? "ذخیره تغییرات روش ارسال" : "افزودن روش ارسال"}>
-        <div className="formGrid">
-          <label>
-            عنوان روش ارسال *
-            <input
-              name="id"
-              required
-              minLength={2}
-              maxLength={60}
-              readOnly={Boolean(s)}
-              defaultValue={s?.id || ""}
-              placeholder="مثلاً پست پیشتاز، تیپاکس، پیک موتوری تهران"
-            />
-          </label>
-          <label>
-            هزینه ارسال (تومان؛ ۰ برای رایگان) *
-            <input
-              name="fee"
-              type="number"
-              min={0}
-              required
-              defaultValue={s ? String(s.fee) : "85000"}
-            />
-          </label>
-          <label>
-            زمان تحویل تقریبی
-            <input
-              name="eta"
-              maxLength={80}
-              defaultValue={s?.eta || ""}
-              placeholder="مثلاً ۲ تا ۴ روز کاری"
-            />
-          </label>
-          <label>
-            محدودیت استان یا شهر (اختیاری)
-            <input
-              name="cities"
-              maxLength={300}
-              defaultValue={s?.cities || ""}
-              placeholder="خالی = سراسر کشور (مثلاً تهران، البرز)"
-            />
-          </label>
-          <label>
-            سقف ارسال رایگان اختصاصی (اختیاری)
-            <input
-              name="freeOver"
-              type="number"
-              min={1}
-              defaultValue={s?.freeOver ? String(s.freeOver) : ""}
-              placeholder="خالی = سقف عمومی فروشگاه"
-            />
-          </label>
-          <label>
-            ترتیب نمایش (عدد کوچک‌تر ابتدا)
-            <input
-              name="sortOrder"
-              type="number"
-              min={0}
-              max={999}
-              defaultValue={String(s?.sortOrder ?? methods.length)}
-            />
-          </label>
-          <label>
-            وضعیت روش ارسال
-            <select name="active" defaultValue={s?.active === false ? "off" : "on"}>
-              <option value="on">فعال (نمایش در تسویه حساب)</option>
-              <option value="off">غیرفعال</option>
-            </select>
-          </label>
-          <label>
-            مشمول ارسال رایگان بالای سقف خرید
-            <select
-              name="freeEligible"
-              defaultValue={s?.freeEligible === false ? "off" : "on"}
-            >
-              <option value="on">بله، مشمول ارسال رایگان باشد</option>
-              <option value="off">خیر، همیشه هزینه دریافت شود</option>
-            </select>
-          </label>
-        </div>
-        <label>
-          توضیح کوتاه برای مشتری
-          <textarea
-            name="description"
-            rows={2}
-            maxLength={300}
-            defaultValue={s?.description || ""}
-            placeholder="مثلاً ارسال با کد رهگیری پستی به سراسر کشور"
-          />
-        </label>
-      </Form>
-    );
     top = (
-      <div className="workPane">
-        <div className="pcard">
-          <h3>سقف ارسال رایگان عمومی فروشگاه</h3>
-          <p>
-            برای روش‌هایی که «مشمول ارسال رایگان» هستند و سقف اختصاصی ندارند،
-            بالای این مبلغ (پیش از کد تخفیف) هزینه ارسال رایگان می‌شود. عدد ۰ این
-            قابلیت را غیرفعال می‌کند.
-          </p>
-          <Form op="setting" label="ذخیره سقف ارسال رایگان">
-            {hidden("free")}
-            <input
-              name="value"
-              type="number"
-              min={0}
-              required
-              defaultValue={freeSetting?.value || "0"}
-            />
-          </Form>
-        </div>
-        <details open={!methods.length}>
-          <summary>+ افزودن روش ارسال جدید</summary>
-          {shippingForm()}
-        </details>
-      </div>
+      <ShippingManager
+        freeThreshold={Number(freeSetting?.value || 0)}
+        methods={methods.map((s) => ({
+          id: s.id,
+          fee: s.fee,
+          eta: s.eta,
+          description: s.description,
+          cities: s.cities,
+          active: s.active,
+          freeEligible: s.freeEligible,
+          freeOver: s.freeOver,
+          sortOrder: s.sortOrder,
+          ordersCount: usageMap.get(s.id) || 0,
+        }))}
+      />
     );
-    for (const s of methods)
-      add(
-        [
-          s.id,
-          s.fee ? money(s.fee) : "رایگان",
-          s.eta || "بدون زمان تحویل",
-          s.cities ? "محدود به " + s.cities : "سراسر کشور",
-          s.active ? "فعال" : "غیرفعال",
-          fa(usageMap.get(s.id) || 0) + " سفارش",
-        ].join(" • "),
-        <>
-          {shippingForm(s)}
-          {remove("dropShipping", s.id)}
-        </>,
-      );
   }
-  if (i === 8)
-    for (const [id, title] of Object.entries({
-      free: "حد ارسال رایگان (تومان، صفر برای غیرفعال)",
-      eta: "زمان آماده‌سازی",
-      address: "آدرس فروشگاه (فرستنده برچسب پستی)",
-      postal: "کد پستی فروشگاه (برای برچسب پستی)",
-      hours: "ساعت پاسخگویی",
-
-      social: "شبکه‌های اجتماعی",
-      image_about: "تصویر درباره ما",
-      image_guide: "تصویر راهنما",
-      image_contact: "تصویر تماس",
-      image_faq: "تصویر پرسش‌ها",
-      image_shipping: "تصویر ارسال",
-      contact: "راه تماس",
-      about: "درباره ما",
-      guide: "راهنمای خرید",
-      faq: "پرسش‌های متداول",
-      shipping: "توضیح ارسال",
-      banner: "نوار بالای فروشگاه",
-      terms: "قوانین",
-      privacy: "حریم خصوصی",
-      returns: "بازگشت",
-    }))
-      add(
-        title,
-        <Form op="setting">
-          {id.startsWith("image_") && <Upload field="value" />}
-          {hidden(id)}
-          <textarea
-            name="value"
-            defaultValue={
-              (await db.setting.findUnique({ where: { id } }))?.value
-            }
-          />
-        </Form>,
-      );
+  if (i === 8) {
+    const keys = [
+      "free",
+      "eta",
+      "address",
+      "postal",
+      "hours",
+      "social",
+      "image_about",
+      "image_guide",
+      "image_contact",
+      "image_faq",
+      "image_shipping",
+      "contact",
+      "about",
+      "guide",
+      "faq",
+      "shipping",
+      "banner",
+      "terms",
+      "privacy",
+      "returns",
+    ];
+    const found = await db.setting.findMany({ where: { id: { in: keys } } });
+    top = (
+      <GeneralSettingsHub
+        values={Object.fromEntries(found.map((x) => [x.id, x.value]))}
+        allowedTabs={allowed
+          .map((t, idx) => (t ? idx : -1))
+          .filter((idx) => idx >= 0)}
+      />
+    );
+  }
   if (i === 9) {
     const [gateways, pays] = await Promise.all([
       paymentOptions(),
@@ -774,37 +623,67 @@ export default async function Admin({
       />
     );
   }
-  if (i === 10 || i === 28)
-    for (const s of await db.smsLog.findMany({
+  if (i === 10 || i === 28) {
+    const logs = await db.smsLog.findMany({
       where:
         i === 28
           ? { phone: { contains: "@" } }
           : { NOT: { phone: { contains: "@" } } },
       orderBy: { createdAt: "desc" },
-    }))
-      add(
-        s.phone + " • " + s.kind + (s.success ? " موفق" : " ناموفق"),
-        date(s.createdAt),
-      );
-  if (i === 11)
-    for (const l of await db.auditLog.findMany({
+      take: 500,
+    });
+    top = (
+      <DispatchLogHub
+        channel={i === 28 ? "email" : "sms"}
+        canConfigure={a.role === "SUPER_ADMIN"}
+        logs={logs.map((s) => ({
+          id: s.id,
+          recipient: s.phone,
+          kind: s.kind,
+          success: s.success,
+          date: date(s.createdAt),
+        }))}
+      />
+    );
+  }
+  if (i === 11) {
+    const auditLogs = await db.auditLog.findMany({
       orderBy: { createdAt: "desc" },
       take: 500,
-    }))
-      add([l.actor, l.action, l.target].join(" • "), date(l.createdAt));
-  if (i === 12) {
+    });
+    const todayStr = new Date().toLocaleDateString("fa-IR", {
+      timeZone: "Asia/Tehran",
+    });
     top = (
-      <Form op="manager">
-        {field("id", "نام کاربری جدید یا موجود")}
-        {field("password", "رمز جدید حداقل ۱۴ حرف", "", "password")}
-        <select name="role">
-          <option>SUPPORT</option>
-          <option>ADMIN</option>
-          <option>SUPER_ADMIN</option>
-        </select>
-      </Form>
+      <AuditLogHub
+        logs={auditLogs.map((l) => ({
+          id: l.id,
+          actor: l.actor,
+          action: l.action,
+          target: l.target,
+          date: date(l.createdAt),
+          today:
+            l.createdAt.toLocaleDateString("fa-IR", {
+              timeZone: "Asia/Tehran",
+            }) === todayStr,
+        }))}
+      />
     );
-    for (const m of await db.adminUser.findMany()) add(m.login, m.role);
+  }
+  if (i === 12) {
+    const managers = await db.adminUser.findMany({
+      orderBy: { login: "asc" },
+    });
+    top = (
+      <ManagersHub
+        currentLogin={a.login}
+        managers={managers.map((m) => ({
+          id: m.id,
+          login: m.login,
+          role: m.role,
+        }))}
+      />
+    );
   }
   if (i === 16) {
     const [campList, prods] = await Promise.all([
@@ -846,176 +725,79 @@ export default async function Admin({
   }
   if (i >= 13 && i <= 15) {
     const kind = ["banner", "collection", "post"][i - 13];
-    const list = await db.content.findMany({
-      where: { kind, ...(focus ? { id: focus } : {}) },
-      orderBy: { created: "desc" },
-    });
-    const available = (
-      await db.product.findMany({ include: { images: true } })
-    ).map((x) => ({
-      name: x.name,
-      slug: x.slug,
-      image: x.images[0]?.url || "",
+    const [list, availableProds, collections] = await Promise.all([
+      db.content.findMany({
+        where: { kind },
+        orderBy: [{ priority: "asc" }, { created: "desc" }],
+      }),
+      i === 15
+        ? Promise.resolve([])
+        : db.product.findMany({
+            include: { images: { orderBy: { position: "asc" }, take: 1 } },
+            orderBy: { createdAt: "desc" },
+          }),
+      i === 13
+        ? db.content.findMany({
+            where: { kind: "collection" },
+            select: { id: true, title: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const tehranIso = (d?: Date | null) =>
+      d ? new Date(+d + 12600000).toISOString().slice(0, 16) : "";
+    const mapped = list.map((x) => ({
+      id: x.id,
+      title: x.title,
+      body: x.body,
+      image: x.image,
+      mobile: x.mobile,
+      link: x.link,
+      topic: x.topic,
+      codes: x.codes,
+      priority: x.priority,
+      starts: tehranIso(x.starts),
+      ends: tehranIso(x.ends),
+      active: x.active,
     }));
-    const collections = await db.content.findMany({
-      where: { kind: "collection" },
-    });
-    function local(d?: Date | null) {
-      return d ? new Date(+d + 12600000).toISOString().slice(0, 16) : "";
-    }
-    function editor(x?: (typeof list)[number]) {
-      return (
-        <>
-          <Form op="content" upload={true}>
-            {hidden(x?.id || "")}
-            <input type="hidden" name="kind" value={kind} />
-            {field("title", "عنوان", x?.title)}
-            <label>
-              متن
-              <textarea name="body" rows={5} defaultValue={x?.body} />
-            </label>
-            {
-              <label>
-                نشانی تصویر
-                <textarea dir="ltr" name="image" defaultValue={x?.image} />
-              </label>
-            }
-            {field(
-              "priority",
-              kind === "collection" || kind === "campaign"
-                ? "اولویت اولیه (چیدمان ذخیره‌شده ویترین مقدم است)"
-                : "اولویت نمایش (عدد کوچک‌تر ابتدا)",
-              String(x?.priority || 0),
-              "number",
-            )}
-            {kind === "collection" && !x && (
-              <fieldset>
-                <label>
-                  <input type="checkbox" name="makeBanner" /> ساخت همزمان بنر
-                  متصل به این کالکشن
-                </label>
-                <p>
-                  تصاویر و زمان انتشار از کالکشن گرفته می‌شود. بعداً می‌توانید
-                  بنر را جداگانه تغییر دهید.
-                </p>
-                {field("bannerTitle", "عنوان بنر (اختیاری)")}
-                {field("bannerBody", "زیرعنوان بنر")}
-              </fieldset>
-            )}
-            {kind === "banner" &&
-              field("topic", "متن دکمه بنر", x?.topic || "مشاهده مجموعه")}
-            {kind === "post" && field("topic", "دسته نوشته", x?.topic)}
-            {["collection", "banner", "campaign"].includes(kind) && (
-              <>
-                {field("mobile", "تصویر موبایل", x?.mobile)}
-                <Upload field="mobile" />
-              </>
-            )}
-            {kind === "banner" && (
-              <label>
-                مقصد بنر
-                <select required name="link" defaultValue={x?.link || ""}>
-                  <option value="">انتخاب مقصد</option>
-                  <option value="/shop">فروشگاه</option>
-                  <option value="/shop?sale=1">تخفیف‌ها</option>
-                  <option value="/blog">مجله</option>
-                  <option value="/about">درباره ما</option>
-                  <option value="/guide">راهنما</option>
-                  <optgroup label="کالکشن">
-                    {collections.map((c) => (
-                      <option key={c.id} value={"/collection/" + c.id}>
-                        {c.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="دسته">
-                    {cats.map((c) => (
-                      <option key={c.id} value={"/category/" + c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="محصول">
-                    {available.map((p) => (
-                      <option key={p.slug} value={"/product/" + p.slug}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
-            )}
-            {["collection", "campaign"].includes(kind) && (
-              <>
-                <p>
-                  محصولات را انتخاب کنید{" "}
-                  {kind === "campaign" ? " • خالی یعنی همه محصولات" : ""}
-                </p>
-                <Picker items={available} codes={x?.codes || ""} />
-              </>
-            )}
-            {kind !== "post" && (
-              <>
-                {kind === "campaign" &&
-                  field(
-                    "percent",
-                    "درصد تخفیف",
-                    String(x?.percent || 10),
-                    "number",
-                  )}
-                {field(
-                  "starts",
-                  "شروع به وقت تهران",
-                  local(x?.starts),
-                  "datetime-local",
-                )}
-                {field(
-                  "ends",
-                  "پایان به وقت تهران",
-                  local(x?.ends),
-                  "datetime-local",
-                )}
-              </>
-            )}
-            <label>
-              <input
-                type="checkbox"
-                name="active"
-                defaultChecked={x?.active ?? true}
-              />{" "}
-              انتشار
-            </label>
-          </Form>
-          {x && remove("erase", x.id)}
-        </>
+    const prodOpts = availableProds.map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      image: p.images[0]?.url || "/brand.webp",
+    }));
+    if (i === 13)
+      top = (
+        <BannersManager
+          items={mapped}
+          collections={collections}
+          categories={cats.map((c) => ({ id: c.id, name: c.name }))}
+          products={prodOpts}
+          initialCreate={Boolean(create)}
+          initialFocus={focus || ""}
+        />
       );
-    }
-    top = (
-      <>
-        {!focus && (
-          <details open={!!create}>
-            <summary>افزودن مورد جدید</summary>
-            {editor()}
-          </details>
-        )}
-        {!focus && [14, 16].includes(i) && (
-          <details>
-            <summary>راهنمای کد محصولات</summary>
-            {(await db.product.findMany()).map((p) => (
-              <p key={p.id}>
-                {p.name} • {p.slug}
-              </p>
-            ))}
-          </details>
-        )}
-      </>
-    );
-    for (const x of list)
-      add(x.title + (x.active ? "" : " • غیرفعال"), editor(x));
+    else if (i === 14)
+      top = (
+        <CollectionsManager
+          items={mapped}
+          products={prodOpts}
+          initialCreate={Boolean(create)}
+          initialFocus={focus || ""}
+        />
+      );
+    else
+      top = (
+        <JournalManager
+          items={mapped}
+          initialCreate={Boolean(create)}
+          initialFocus={focus || ""}
+        />
+      );
   }
   if (i === 17) {
     const ps = await db.product.findMany({
       include: {
+        category: { select: { name: true } },
+        images: { orderBy: { position: "asc" }, take: 1 },
         variants: {
           include: {
             items: {
@@ -1030,38 +812,27 @@ export default async function Admin({
         },
       },
     });
-    const report = ps.map((p) => ({
-      p,
-      units: p.variants.flatMap((v) => v.items).reduce((n, x) => n + x.qty, 0),
-    }));
     top = (
-      <div className="report">
-        {["پربازدیدترین", "پرفروش‌ترین", "کم‌فروش‌ترین"].map((name, k) => (
-          <section className="box" key={name}>
-            <h3>{name}</h3>
-            {[...report]
-              .sort((a, b) =>
-                k === 0
-                  ? b.p.views - a.p.views
-                  : k === 1
-                    ? b.units - a.units
-                    : a.units - b.units,
-              )
-              .slice(0, 5)
-              .map(({ p, units }) => (
-                <p key={p.id}>
-                  {p.name} • {fa(k ? units : p.views)}
-                </p>
-              ))}
-          </section>
-        ))}
-      </div>
+      <ProductReportHub
+        items={ps.map((p) => {
+          const allItems = p.variants.flatMap((v) => v.items);
+          return {
+            id: p.id,
+            name: p.name,
+            slug: p.slug,
+            image: p.images[0]?.url || "/brand.webp",
+            category: p.category.name,
+            price: p.price,
+            sale: p.sale,
+            views: p.views,
+            units: allItems.reduce((n, x) => n + x.qty, 0),
+            revenue: allItems.reduce((n, x) => n + x.qty * x.price, 0),
+            stock: p.variants.reduce((n, v) => n + v.stock, 0),
+            active: p.active,
+          };
+        })}
+      />
     );
-    for (const { p, units } of report)
-      add(
-        p.name + " • " + fa(p.views) + " بازدید • " + fa(units) + " فروش",
-        p.slug,
-      );
   }
   if (i === 18) {
     const abandoned = await db.cart.findMany({
@@ -1227,42 +998,35 @@ export default async function Admin({
       />
     );
   }
-  if (i === 24)
+  if (i === 24) {
+    const paidOrders = await db.order.findMany({
+      where: {
+        payment: { reference: { not: null } },
+        status: { in: states.slice(1, 5) },
+      },
+      select: {
+        createdAt: true,
+        total: true,
+        items: { select: { name: true, qty: true, price: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
     top = (
-      <>
-        <Analytics
-          sales={await db.order.findMany({
-            where: {
-              payment: { reference: { not: null } },
-              status: { in: states.slice(1, 5) },
-            },
-            select: {
-              createdAt: true,
-              total: true,
-              items: { select: { name: true, qty: true, price: true } },
-            },
-          })}
-        />
-        <Sales
-          orders={(
-            await db.order.findMany({
-              where: {
-                payment: { reference: { not: null } },
-                status: { in: states.slice(1, 5) },
-              },
-            })
-          ).map((o) => ({
-            date: o.createdAt.toLocaleDateString("fa-IR-u-nu-latn", {
-              timeZone: "Asia/Tehran",
-              year: "numeric",
-              month: "2-digit",
-              day: "2-digit",
-            }),
-            total: o.total,
-          }))}
-        />
-      </>
+      <SalesReportHub
+        sales={paidOrders.map((o) => ({
+          createdAt: o.createdAt.toISOString(),
+          jalaliDate: o.createdAt.toLocaleDateString("fa-IR-u-nu-latn", {
+            timeZone: "Asia/Tehran",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }),
+          total: o.total,
+          items: o.items,
+        }))}
+      />
     );
+  }
   if (i === 29) {
     const threads = await db.inbox.findMany({
       where: { kind: "ticket" },
@@ -1386,23 +1150,6 @@ export default async function Admin({
               مدیریت ویترین صفحه اصلی و کالکشن فصل ←
             </a>
           )}
-          {i === 8 && (
-            <div className="toolLine">
-              {[34, 33, 31, 7, 25, 26, 27].map(
-                (k) =>
-                  allowed[k] && (
-                    <a key={k} href={"?tab=" + k}>
-                      {tabs[k]} ←
-                    </a>
-                  ),
-              )}
-            </div>
-          )}
-          {i === 10 && a.role === "SUPER_ADMIN" && (
-            <a className="outline" href="?tab=26">
-              تنظیمات پنل پیامک
-            </a>
-          )}
           {i === 27 && (
             <>
               <MailPanel config={await mailPanel()} saved={saved === "1"} />
@@ -1424,11 +1171,6 @@ export default async function Admin({
                 )}
               </section>
             </>
-          )}
-          {i === 28 && (
-            <a className="outline" href="?tab=27">
-              تنظیمات ایمیل
-            </a>
           )}
           {i === 26 && (
             <>
@@ -1493,13 +1235,9 @@ export default async function Admin({
               {r.body}
             </details>
           ))}
-          {![1, 2, 3, 4, 5, 6, 9, 16, 18, 19, 20, 21, 22, 23, 29, 30, 32, 35].includes(i) &&
-            !filtered.length &&
-            ((!top && ![0, 25, 26, 27].includes(i)) ||
-              q ||
-              stage ||
-              low ||
-              pending) && (
+          {!top &&
+            ![0, 25, 26, 27].includes(i) &&
+            !filtered.length && (
               <div className="pcard emptyList">
                 موردی برای نمایش وجود ندارد.
               </div>
