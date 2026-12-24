@@ -16,6 +16,14 @@ import {
   ReturnsManager,
   TicketsManager,
 } from "./ops-hub";
+import {
+  AbandonedCartsManager,
+  CampaignsManager,
+  CouponsManager,
+  CustomerProfileView,
+  CustomersManager,
+  NewsletterManager,
+} from "./growth-hub";
 import { Overview, Sidebar } from "./overview";
 import { Store, Bell, Search, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -468,94 +476,97 @@ export default async function Admin({
       orderBy: { createdAt: "desc" },
       include: {
         orders: { include: { payment: true }, orderBy: { createdAt: "desc" } },
-        addresses: true,
+        addresses: { orderBy: [{ primary: "desc" }, { id: "desc" }] },
       },
     });
-    for (const u of list) {
-      const paid = u.orders.filter((o) => o.payment?.reference);
-      const profile = (
-        <div className="pcard">
-          <div className="phead">
-            <h3>
-              {u.phone} • {u.name}
-            </h3>
-            <a href="?tab=5">همه مشتریان</a>
-          </div>
-          <p>
-            {u.alternate} • عضویت {date(u.createdAt)}
-          </p>
-          <div className="metricStrip">
-            <div>
-              سفارش<b>{fa(u.orders.length)}</b>
-            </div>
-            <div>
-              پرداخت موفق<b>{fa(paid.length)}</b>
-            </div>
-            <div>
-              جمع خرید<b>{money(paid.reduce((n, o) => n + o.total, 0))}</b>
-            </div>
-          </div>
-          {u.orders.map((o) => (
-            <a className="memberRow" key={o.id} href={"?tab=1&focus=" + o.id}>
-              {date(o.createdAt)} • {money(o.total)} • {o.status}
-            </a>
-          ))}
-          {u.addresses.map((x) => (
-            <p key={x.id}>{x.detail}</p>
-          ))}
-          <Form op="customer">
-            {hidden(u.id)}
-            {field("name", "نام", u.name)}
-          </Form>
-          <Form op="broadcast" label="ارسال اعلان به این مشتری">
-            {hidden(u.id)}
-            <textarea required minLength={2} maxLength={800} name="body" />
-          </Form>
-          <Form
-            op="block"
-            label={u.blocked ? "رفع مسدودی" : "مسدودسازی و خروج از دستگاه‌ها"}
-          >
-            {hidden(u.id)}
-            <input
-              type="hidden"
-              name="blocked"
-              value={u.blocked ? "off" : "on"}
-            />
-          </Form>
-        </div>
-      );
-      if (focus) top = profile;
-      else
-        add(
-          [
-            u.name,
-            u.phone,
-            fa(u.orders.length) + " سفارش",
-            money(paid.reduce((n, o) => n + o.total, 0)),
-            u.blocked ? "مسدود" : "فعال",
-          ].join(" • "),
-          <a className="primary" href={"?tab=5&focus=" + u.id}>
-            پرونده مشتری
-          </a>,
+    if (focus) {
+      const u = list[0];
+      if (u) {
+        const paid = u.orders.filter((o) => o.payment?.reference);
+        top = (
+          <CustomerProfileView
+            customer={{
+              id: u.id,
+              name: u.name,
+              phone: u.phone,
+              alternate: u.alternate || "",
+              blocked: u.blocked,
+              joined: date(u.createdAt),
+              orderCount: u.orders.length,
+              paidCount: paid.length,
+              totalSpent: paid.reduce((n, o) => n + o.total, 0),
+              orders: u.orders.map((o) => ({
+                id: o.id,
+                code: o.publicCode || o.id,
+                date: date(o.createdAt),
+                total: o.total,
+                status: o.status,
+                paid: Boolean(o.payment?.reference),
+              })),
+              addresses: u.addresses.map((x) => ({
+                id: x.id,
+                detail: x.detail,
+                primary: x.primary,
+              })),
+            }}
+          />
         );
+      } else {
+        top = (
+          <div className="pcard">
+            <div className="phead">
+              <h3>مشتری پیدا نشد</h3>
+              <a href="?tab=5">فهرست مشتریان ←</a>
+            </div>
+          </div>
+        );
+      }
+    } else {
+      top = (
+        <CustomersManager
+          customers={list.map((u) => {
+            const paid = u.orders.filter((o) => o.payment?.reference);
+            return {
+              id: u.id,
+              name: u.name,
+              phone: u.phone,
+              alternate: u.alternate || "",
+              blocked: u.blocked,
+              joined: date(u.createdAt),
+              orderCount: u.orders.length,
+              paidCount: paid.length,
+              totalSpent: paid.reduce((n, o) => n + o.total, 0),
+            };
+          })}
+        />
+      );
     }
   }
   if (i === 6) {
-    const users = await db.user.findMany({ select: { id: true, phone: true } });
+    const [users, couponList] = await Promise.all([
+      db.user.findMany({ select: { id: true, phone: true } }),
+      db.coupon.findMany(),
+    ]);
+    const tehranIso = (d?: Date | null) =>
+      d ? new Date(+d + 12600000).toISOString().slice(0, 16) : "";
+    const now = new Date();
     top = (
-      <details>
-        <summary>+ ساخت کد تخفیف</summary>
-        <CouponEditor users={users} />
-      </details>
+      <CouponsManager
+        users={users}
+        coupons={couponList.map((c) => ({
+          id: c.id,
+          percent: c.percent,
+          starts: tehranIso(c.starts),
+          ends: tehranIso(c.ends),
+          cap: c.cap,
+          perPerson: c.perPerson,
+          target: c.target,
+          active: c.active,
+          visible: c.visible,
+          expired: Boolean(c.ends && c.ends <= now),
+        }))}
+      />
     );
-    for (const c of await db.coupon.findMany())
-      add(
-        c.id + " • " + fa(c.percent) + "٪ • " + (c.active ? "فعال" : "غیرفعال"),
-        <>
-          <CouponEditor users={users} c={c} />
-          {remove("dropCoupon", c.id)}
-        </>,
-      );
   }
   if (i === 7) {
     const [methods, freeSetting, usage] = await Promise.all([
@@ -795,8 +806,46 @@ export default async function Admin({
     );
     for (const m of await db.adminUser.findMany()) add(m.login, m.role);
   }
-  if (i >= 13 && i <= 16) {
-    const kind = ["banner", "collection", "post", "campaign"][i - 13];
+  if (i === 16) {
+    const [campList, prods] = await Promise.all([
+      db.content.findMany({
+        where: { kind: "campaign" },
+        orderBy: { created: "desc" },
+      }),
+      db.product.findMany({
+        include: { images: { orderBy: { position: "asc" }, take: 1 } },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
+    const tehranIso = (d?: Date | null) =>
+      d ? new Date(+d + 12600000).toISOString().slice(0, 16) : "";
+    top = (
+      <CampaignsManager
+        initialCreate={Boolean(create)}
+        initialFocus={focus || ""}
+        products={prods.map((p) => ({
+          slug: p.slug,
+          name: p.name,
+          image: p.images[0]?.url || "/brand.webp",
+        }))}
+        campaigns={campList.map((c) => ({
+          id: c.id,
+          title: c.title,
+          body: c.body,
+          image: c.image,
+          mobile: c.mobile,
+          codes: c.codes,
+          percent: c.percent,
+          priority: c.priority,
+          starts: tehranIso(c.starts),
+          ends: tehranIso(c.ends),
+          active: c.active,
+        }))}
+      />
+    );
+  }
+  if (i >= 13 && i <= 15) {
+    const kind = ["banner", "collection", "post"][i - 13];
     const list = await db.content.findMany({
       where: { kind, ...(focus ? { id: focus } : {}) },
       orderBy: { created: "desc" },
@@ -1015,25 +1064,58 @@ export default async function Admin({
       );
   }
   if (i === 18) {
-    top = <p>سبدهای غیرخالی کاربران واردشده با حداقل ۲۴ ساعت بدون تغییر</p>;
-    for (const c of await db.cart.findMany({
+    const abandoned = await db.cart.findMany({
       where: {
         touched: { lt: new Date(Date.now() - 86400000) },
         items: { some: {} },
       },
       include: {
         user: true,
-        items: { include: { variant: { include: { product: true } } } },
+        items: {
+          include: {
+            variant: {
+              include: {
+                product: {
+                  include: {
+                    images: { orderBy: { position: "asc" }, take: 1 },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
-    }))
-      add(
-        c.user.phone + " • " + date(c.touched),
-        c.items.map((x) => (
-          <p key={x.variantId}>
-            {x.variant.product.name} • {x.variant.size} • {x.qty}
-          </p>
-        )),
-      );
+      orderBy: { touched: "desc" },
+    });
+    top = (
+      <AbandonedCartsManager
+        carts={abandoned.map((c) => {
+          const items = c.items.map((x) => {
+            const unitPrice =
+              x.variant.product.sale ?? x.variant.product.price;
+            return {
+              variantId: x.variantId,
+              productName: x.variant.product.name,
+              productSlug: x.variant.product.slug,
+              image: x.variant.product.images[0]?.url || "/brand.webp",
+              size: x.variant.size,
+              color: x.variant.color,
+              qty: x.qty,
+              unitPrice,
+            };
+          });
+          return {
+            id: c.id,
+            userId: c.userId,
+            userPhone: c.user.phone,
+            userName: c.user.name,
+            touched: date(c.touched),
+            totalValue: items.reduce((s, it) => s + it.qty * it.unitPrice, 0),
+            items,
+          };
+        })}
+      />
+    );
   }
   if (i === 19) {
     const msgs = await db.inbox.findMany({
@@ -1052,18 +1134,22 @@ export default async function Admin({
       />
     );
   }
-  if (i === 20)
-    for (const m of await db.inbox.findMany({
+  if (i === 20) {
+    const members = await db.inbox.findMany({
       where: { kind: "newsletter" },
       orderBy: { created: "desc" },
-    }))
-      add(
-        m.contact + " • " + date(m.created),
-        <>
-          {m.body}
-          {remove("dropMember", m.id)}
-        </>,
-      );
+    });
+    top = (
+      <NewsletterManager
+        subscribers={members.map((m) => ({
+          id: m.id,
+          contact: m.contact,
+          date: date(m.created),
+          isEmail: m.contact.includes("@"),
+        }))}
+      />
+    );
+  }
   if (i === 21) {
     const watches = await db.watch.findMany({
       include: {
@@ -1407,7 +1493,7 @@ export default async function Admin({
               {r.body}
             </details>
           ))}
-          {![1, 2, 3, 4, 9, 19, 21, 22, 23, 29, 30, 32, 35].includes(i) &&
+          {![1, 2, 3, 4, 5, 6, 9, 16, 18, 19, 20, 21, 22, 23, 29, 30, 32, 35].includes(i) &&
             !filtered.length &&
             ((!top && ![0, 25, 26, 27].includes(i)) ||
               q ||

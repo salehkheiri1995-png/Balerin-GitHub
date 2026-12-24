@@ -18,6 +18,7 @@ import {
 import { identifier, normalizeDigits } from "../identifier";
 import type { StoreData } from "../data";
 import { money, fa } from "../money";
+import { ShopImage } from "./shop-image";
 type Mode = "quick" | "pass" | "register" | "reset";
 export default function SignIn({
   copy,
@@ -175,7 +176,7 @@ export default function SignIn({
         <div className="authCover">
           <div className="authBrand">
             <a href="/">
-              <img src={logo} alt="بالرین" />
+              <ShopImage src={logo} alt="بالرین" width={96} height={96} sizes="96px" quality={80} />
             </a>
             <div>
               <strong>{branding?.brand || "بوتیک بالرین"}</strong>
@@ -183,7 +184,7 @@ export default function SignIn({
             </div>
             <div className="authThumbs">
               {picks.slice(0, 2).map((p) => (
-                <img key={p.id} src={p.images[0].url} alt="" />
+                <ShopImage key={p.id} src={p.images[0].url} alt="" width={64} height={85} sizes="64px" quality={70} />
               ))}
             </div>
           </div>
@@ -204,7 +205,7 @@ export default function SignIn({
               <div>
                 {picks.map((p) => (
                   <a key={p.id} href={"/product/" + p.slug}>
-                    <img src={p.images[0].url} alt={p.name} />
+                    <ShopImage src={p.images[0].url} alt={p.name} width={140} height={186} sizes="140px" quality={72} />
                     {p.sale && p.sale < p.price ? (
                       <b>{fa(Math.round((1 - p.sale / p.price) * 100))}٪</b>
                     ) : null}

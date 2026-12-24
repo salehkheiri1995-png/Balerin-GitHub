@@ -11,13 +11,20 @@ import "./home.css";
 import "./skin.css";
 import "./presets.css";
 import "./looks.css";
+import { cache } from "react";
 import { design, variables, flags } from "../theme-controls";
 import { db, site } from "../lib";
 import { homepage } from "../homepage";
 export const dynamic = "force-dynamic";
+const getShellSettings = cache(async () => {
+  const rows = await db.setting.findMany({
+    where: { id: { in: ["homepage", "theme"] } },
+  });
+  return Object.fromEntries(rows.map((r) => [r.id, r.value]));
+});
 export async function generateMetadata() {
-  const data = await db.setting.findUnique({ where: { id: "homepage" } });
-  const h = homepage({ homepage: data?.value || "" });
+  const map = await getShellSettings();
+  const h = homepage({ homepage: map.homepage || "" });
   return {
     metadataBase: new URL(site),
     title: h.seo,
@@ -30,8 +37,8 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
-  const raw = await db.setting.findUnique({ where: { id: "theme" } });
-  const v = raw ? design(raw.value) : null;
+  const map = await getShellSettings();
+  const v = map.theme ? design(map.theme) : null;
   const style = v ? (variables(v) as React.CSSProperties) : undefined;
   return (
     <html lang="fa" dir="rtl">

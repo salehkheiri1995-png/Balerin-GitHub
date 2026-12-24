@@ -2,6 +2,12 @@ export default {
   distDir: process.env.NODE_ENV === "production" ? ".next-prod" : ".next",
   devIndicators: false,
   experimental: { cpus: 2 },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 480, 640, 768, 1024, 1280, 1920],
+    imageSizes: [64, 128, 256, 384],
+    minimumCacheTTL: 31536000,
+  },
   async rewrites() {
     return [
       {
@@ -22,6 +28,24 @@ export default {
     ];
     return [
       {source:"/:path*",headers:secure},
+      {
+        source: "/trial-galleries/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/:file(.*\\.webp)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=86400",
+          },
+        ],
+      },
       ...["/admin/:path*", "/api/:path*", "/account/:path*", "/checkout/:path*", "/cart/:path*", "/pay/:path*", "/callback/:path*", "/invoice/:path*"].map(source=>({source,headers:[
         {key:"Cache-Control",value:"private, no-store"},
         {key:"X-Robots-Tag",value:"noindex, nofollow"}

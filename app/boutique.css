@@ -101,7 +101,7 @@ main.page-home {
   letter-spacing: 5px;
   direction: ltr;
 }
-.campaign h2 {
+.campaign :is(h1, h2) {
   font-size: clamp(32px, 4vw, 66px);
   line-height: 1.6;
   margin-top: 8px;
@@ -134,14 +134,17 @@ main.page-home {
   color: var(--wine);
 }
 .campaign button:empty {
-  width: 7px;
-  height: 7px;
-  border-radius: 9px;
-  background: #9b7d6c80;
+  width: 24px;
+  height: 24px;
+  padding: 8px;
+  border-radius: 999px;
+  background: #9b7d6c99;
+  background-clip: content-box;
 }
 .campaign button[aria-pressed="true"] {
-  width: 23px;
+  width: 38px;
   background: var(--wine);
+  background-clip: content-box;
 }
 .rounds {
   display: flex;
@@ -158,6 +161,7 @@ main.page-home {
 }
 .rounds img {
   width: clamp(68px, 6.8vw, 110px);
+  height: auto;
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 50%;
@@ -295,6 +299,7 @@ progress {
 }
 .shelf img {
   width: 100%;
+  height: auto;
   border-radius: 14px;
   aspect-ratio: 4/5;
   object-fit: cover;
@@ -500,7 +505,7 @@ progress {
     width: 46%;
     padding-bottom: 12px;
   }
-  .campaign h2 {
+  .campaign :is(h1, h2) {
     font-size: clamp(19px, 5.7vw, 30px);
     margin: 6px 0;
   }
@@ -585,8 +590,9 @@ progress {
     gap: 6px;
     margin-bottom: 12px;
   }
-  .mobileTitle h1 {
+  .mobileTitle :is(h1, strong) {
     font-size: 16px;
+    font-weight: 700;
   }
   .mobileTitle .cost {
     white-space: nowrap;

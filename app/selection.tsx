@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { Scale, Ruler, ZoomIn, X } from "lucide-react";
 import type { StoreData } from "../data";
 import { money, fa } from "../money";
+import { ShopImage } from "./shop-image";
 type Product = StoreData["products"][number];
 export function useCompare(products: Product[], copy: Record<string, string>) {
   const [ids, set] = useState<string[]>([]);
@@ -226,10 +227,15 @@ export function Gallery({
           swiped.current = false;
         }}
       >
-        <img
+        <ShopImage
           className="hero"
           src={images[i]?.url}
           alt={p.name + " • " + color}
+          width={800}
+          height={1067}
+          sizes="(max-width: 740px) 92vw, 48vw"
+          quality={80}
+          priority
         />
         {zoom && <ZoomIn />}
         <span className="slideCount">
@@ -238,7 +244,14 @@ export function Gallery({
       </button>
       {images.length > 1 && (
         <button className="alternateView" aria-label="نمای بعدی محصول" onClick={()=>step(1)}>
-            <img loading="lazy" src={images[(i+1)%images.length].url} alt={color}/>
+            <ShopImage
+              src={images[(i+1)%images.length].url}
+              alt={color}
+              width={400}
+              height={533}
+              sizes="(max-width: 740px) 1px, 24vw"
+              quality={70}
+            />
           </button>
         )}
         {images.length > 1 && (
@@ -251,7 +264,14 @@ export function Gallery({
               aria-pressed={i === n}
               onClick={() => set(n)}
             >
-              <img width={75} src={x.url} alt={color} />
+              <ShopImage
+                width={75}
+                height={100}
+                sizes="75px"
+                quality={70}
+                src={x.url}
+                alt={color}
+              />
             </button>
           ))}
         </div>

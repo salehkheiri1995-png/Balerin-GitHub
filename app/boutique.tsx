@@ -24,6 +24,7 @@ import { money, fa } from "../money";
 import { Journal } from "./inside";
 import { layout, ranked, inMenu } from "../showcase";
 import { descendantIds, flattenCategoryTree } from "../category-tree";
+import { ShopImage, ShopPicture } from "./shop-image";
 import { send, fields } from "./action";
 type P = StoreData["products"][number];
 const url = (p: P) => "/product/" + p.slug;
@@ -85,13 +86,21 @@ export function Hero({ data: d, part }: { data: StoreData; part: string }) {
             if (Math.abs(delta) > 40) step(Math.sign(delta));
           }}
         >
-          <picture>
-            <source media="(max-width:740px)" srcSet={s.mobile || s.image} />
-            <img src={s.image} alt="" />
-          </picture>
-          <a className="heroLink" href={s.link}>
+          <ShopPicture
+            desktopSrc={s.image}
+            mobileSrc={s.mobile || undefined}
+            alt={s.title || ""}
+            desktopWidth={1440}
+            desktopHeight={540}
+            mobileWidth={740}
+            mobileHeight={420}
+            sizes="(max-width: 740px) 100vw, (max-width: 1200px) 92vw, 76vw"
+            quality={80}
+            priority
+          />
+          <a className="heroLink" href={s.link} aria-label={`${s.title} — ${s.topic || "مشاهده مجموعه"}`}>
             <span>{h.signature}</span>
-            <h2>{s.title}</h2>
+            <h1>{s.title}</h1>
             <p>{s.body}</p>
             <strong>
               {s.topic || "مشاهده مجموعه"} <ArrowLeft />
@@ -119,7 +128,7 @@ export function Hero({ data: d, part }: { data: StoreData; part: string }) {
         {h.nav && <aside className="editRail" aria-label="کالکشن‌ها">
           {d.content.filter(x=>x.kind==="collection" && x.image && inMenu(d.settings,x.id)).slice(0,4).map((x,i)=>
             <a href={"/collection/"+x.id} key={x.id}>
-              <img loading="lazy" src={x.image} alt=""/>
+              <ShopImage src={x.image} alt="" width={120} height={160} sizes="(max-width: 740px) 24vw, 120px" quality={70} />
               <span><b>{String(i+1).padStart(2,"0")}</b>{x.title}</span>
             </a>)}
         </aside>}
@@ -132,7 +141,7 @@ export function Hero({ data: d, part }: { data: StoreData; part: string }) {
                 (x, i) =>
                   x.enabled !== false && (
                     <a key={i} href={x.value}>
-                      <img src={x.image} alt="" />
+                      <ShopImage src={x.image} alt="" width={140} height={140} sizes="(max-width: 740px) 84px, 140px" quality={72} />
                       {x.title}
                     </a>
                   ),
@@ -145,7 +154,7 @@ export function Hero({ data: d, part }: { data: StoreData; part: string }) {
                   return (
                     p && (
                       <a key={c.id} href={"/category/" + c.id}>
-                        <img src={p.images[0]?.url} alt="" />
+                        <ShopImage src={p.images[0]?.url} alt="" width={140} height={140} sizes="(max-width: 740px) 84px, 140px" quality={72} />
                         {c.name}
                       </a>
                     )
@@ -175,12 +184,23 @@ export function Rail({
     <section id={id} className="shelf">
       <div className="line">
         <h2>{title}</h2>
-        {href && <a href={href}>{cta} ←</a>}
+        {href && (
+          <a href={href} aria-label={`${cta} ${title}`}>
+            {cta} ←
+          </a>
+        )}
       </div>
       <div>
         {items.slice(0, limit).map((p) => (
           <a href={url(p)} key={p.id}>
-            <img src={p.images[0]?.url} alt={p.name} />
+            <ShopImage
+              src={p.images[0]?.url}
+              alt={p.name}
+              width={360}
+              height={480}
+              sizes="(max-width: 740px) 44vw, (max-width: 1000px) 30vw, 22vw"
+              quality={72}
+            />
             <h3>{p.name}</h3>
             {cost(p)}
           </a>
@@ -240,14 +260,18 @@ export function Shelves({ data: d, p }: { data: StoreData; p?: P }) {
           return items.length ? (
             <div key={r.key}>
               {r.cover && image && (
-                <a className="rowCover" href={href}>
-                  <picture>
-                    <source
-                      media="(max-width:740px)"
-                      srcSet={c?.mobile || banner?.mobile || image}
-                    />
-                    <img loading="lazy" src={image} alt={r.title} />
-                  </picture>
+                <a className="rowCover" href={href} aria-label={`مشاهده ${r.title}`}>
+                  <ShopPicture
+                    desktopSrc={image}
+                    mobileSrc={c?.mobile || banner?.mobile || undefined}
+                    alt={r.title}
+                    desktopWidth={1280}
+                    desktopHeight={420}
+                    mobileWidth={740}
+                    mobileHeight={320}
+                    sizes="(max-width: 740px) 92vw, 88vw"
+                    quality={75}
+                  />
                 </a>
               )}
               <Rail
@@ -753,7 +777,14 @@ export function Footer({ d }: { d: StoreData }) {
           }}
         >
           <div>
-            <img width="106" src={h.footLogo} alt={h.alt} />
+            <ShopImage
+          width={106}
+          height={106}
+          sizes="106px"
+          quality={80}
+          src={h.footLogo}
+          alt={h.alt}
+        />
             <p>{h.intro}</p>
             {h.instagram && <a href={h.instagram}>{h.handle}</a>}
             {h.socialLabel && <a href="/social">{h.socialLabel}</a>}

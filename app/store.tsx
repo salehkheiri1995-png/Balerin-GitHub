@@ -3,10 +3,15 @@ import { prefs, picks } from "../interior";
 import { PageCover } from "./inside";
 import { Fragment, useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ranked } from "../showcase";
-import AccountPanel from "./account-panel";
-import SignIn from "./sign-in";
+import { ShopImage, ShopPicture } from "./shop-image";
+const AccountPanel = dynamic(() => import("./account-panel"));
+const SignIn = dynamic(() => import("./sign-in"));
+const CheckoutAddresses = dynamic(() =>
+  import("./address-ui").then((m) => m.CheckoutAddresses),
+);
 import {
   Heart,
   ShoppingBag,
@@ -43,7 +48,6 @@ import {
   shippingAllowedForAddress,
   shippingFeeFor,
 } from "../shipping-address";
-import { CheckoutAddresses } from "./address-ui";
 import { Mega, Crumb, Intro, GridChoice, Pages, Outfit } from "./inside";
 import { Track, CheckoutSteps, review } from "./returns-ui";
 import Icon from "./icons";
@@ -449,13 +453,19 @@ export default function Store({ data }: { data: StoreData }) {
           <Menu />
         </button>
         <Live d={data} />
-        <a className="logo" href="/">
-          <picture>
-            {h.mobileLogo && (
-              <source media="(max-width:740px)" srcSet={h.mobileLogo} />
-            )}
-            <img src={h.logo} alt={h.alt} />
-          </picture>
+        <a className="logo" href="/" aria-label={h.alt || "صفحه اصلی"}>
+          <ShopPicture
+            desktopSrc={h.logo}
+            mobileSrc={h.mobileLogo || undefined}
+            alt={h.alt}
+            desktopWidth={156}
+            desktopHeight={156}
+            mobileWidth={114}
+            mobileHeight={114}
+            sizes="(max-width: 740px) 114px, 156px"
+            quality={85}
+            priority
+          />
         </a>
         <div className="tools">
           {data.manager && user ? (
@@ -556,17 +566,24 @@ export default function Store({ data }: { data: StoreData }) {
               ) : (
                 <Fragment key="catalog">
                   <div className="bar" id="catalog">
-                    <h1>
-                      <i>✦</i>
-                      {(page && v.heading) ||
-                        (page === "favorites"
-                          ? "علاقه‌مندی‌ها"
-                          : query.q
-                            ? "نتایج «" + query.q + "»"
-                            : collection?.title ||
-                              category?.name ||
-                              (page === "shop" ? h.all : h.headline))}
-                    </h1>
+                    {home ? (
+                      <h2>
+                        <i>✦</i>
+                        {h.headline}
+                      </h2>
+                    ) : (
+                      <h1>
+                        <i>✦</i>
+                        {(page && v.heading) ||
+                          (page === "favorites"
+                            ? "علاقه‌مندی‌ها"
+                            : query.q
+                              ? "نتایج «" + query.q + "»"
+                              : collection?.title ||
+                                category?.name ||
+                                (page === "shop" ? h.all : h.headline))}
+                      </h1>
+                    )}
                     <div>
                       {(home || v.grid) && (
                         <GridChoice
@@ -767,15 +784,25 @@ export default function Store({ data }: { data: StoreData }) {
                                   }
                                 >
                                   <div className="photo">
-                                    <img src={photos[0]?.url} alt={p.name} />
+                                    <ShopImage
+                                      src={photos[0]?.url}
+                                      alt={p.name}
+                                      width={420}
+                                      height={560}
+                                      sizes="(max-width: 740px) 46vw, (max-width: 1000px) 30vw, 22vw"
+                                      quality={72}
+                                    />
                                     {h.second &&
                                       (!cards || v.second) &&
                                       photos[1] && (
-                                        <img
-                                          loading="lazy"
+                                        <ShopImage
                                           className="secondPhoto"
                                           src={photos[1].url}
                                           alt=""
+                                          width={420}
+                                          height={560}
+                                          sizes="(max-width: 740px) 1px, 22vw"
+                                          quality={70}
                                         />
                                       )}
                                   </div>
@@ -847,8 +874,8 @@ export default function Store({ data }: { data: StoreData }) {
                 {p.name}
               </div>
             )}
-            <div className="mobileTitle">
-              <h1>{p.name}</h1>
+            <div className="mobileTitle" aria-hidden="true">
+              <strong>{p.name}</strong>
               {cost(p)}
             </div>
             <div className="split detail">
@@ -1026,7 +1053,14 @@ export default function Store({ data }: { data: StoreData }) {
                       <div className="reviewItem" key={r.id}>
                         {r.verified && <b>خریدار تأییدشده • </b>}
                         {r.photo && (
-                          <img width="125" src={r.photo} alt="عکس مشتری" />
+                          <ShopImage
+                            width={125}
+                            height={125}
+                            sizes="125px"
+                            quality={72}
+                            src={r.photo}
+                            alt="عکس مشتری"
+                          />
                         )}
                         {r.question
                           ? "پرسش • "
@@ -1111,7 +1145,14 @@ export default function Store({ data }: { data: StoreData }) {
                         <article key={x.id}>
                           <a href={"/product/" + x.slug}>
                             <div className="photo">
-                              <img src={x.images[0]?.url} alt={x.name} />
+                              <ShopImage
+                                src={x.images[0]?.url}
+                                alt={x.name}
+                                width={360}
+                                height={480}
+                                sizes="(max-width: 740px) 46vw, 22vw"
+                                quality={72}
+                              />
                             </div>
                             <h3>{x.name}</h3>
                             {cost(x)}
@@ -1131,7 +1172,14 @@ export default function Store({ data }: { data: StoreData }) {
               >
                 <div className="floatingBuyInfo">
                   {p.images[0]?.url && (
-                    <img src={p.images[0].url} alt={p.name} />
+                    <ShopImage
+                      src={p.images[0].url}
+                      alt={p.name}
+                      width={44}
+                      height={54}
+                      sizes="44px"
+                      quality={70}
+                    />
                   )}
                   <div>
                     <strong>{p.name}</strong>

@@ -92,7 +92,7 @@ header {
   width: min(31%, 385px);
   padding: 0 19px;
   height: 45px;
-  color: #696267;
+  color: #544d52;
   font-size: 14px;
 }
 .search input {
@@ -100,7 +100,7 @@ header {
   outline: none;
 }
 .search input::placeholder {
-  color: #837c80;
+  color: #5e575b;
 }
 .tools {
   gap: 25px;
@@ -171,7 +171,14 @@ h2 {
   font-weight: 700;
   font-size: 24px;
 }
-h1 i {
+.bar h1,
+.bar h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+h1 i,
+h2 i {
   font: 26px Georgia;
   color: var(--wine);
 }
@@ -285,7 +292,7 @@ article h3 {
   font-weight: bold;
 }
 del {
-  color: #999;
+  color: #635c60;
   font-size: 14px;
   margin-right: 8px;
   font-weight: 400;
@@ -451,13 +458,13 @@ footer {
     font-size: 18px;
   }
   .heart {
-    width: 29px;
-    height: 29px;
+    width: 38px;
+    height: 38px;
     top: 8px;
     left: 8px;
   }
   .heart svg {
-    width: 16px;
+    width: 18px;
   }
   article small {
     top: 8px;

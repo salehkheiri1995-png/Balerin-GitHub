@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { send } from "./action";
 import { fa, money } from "../money";
 import { ancestorsOf, descendantIds, flattenCategoryTree } from "../category-tree";
+import { ShopImage, ShopPicture } from "./shop-image";
 import { ChevronLeft, Columns3, Grid2X2, Grid3X3, Search } from "lucide-react";
 type P = Data["products"][number];
 export function Mega({ d }: { d: Data }) {
@@ -154,15 +155,20 @@ export function PageCover({ d }: { d: Data }) {
       className={"collectionHero innerCover" + (!img ? " noPicture" : "")}
     >
       {img && (
-        <picture>
-          <source
-            media="(max-width:740px)"
-            srcSet={
-              v.mobile || (v.image ? img : c?.mobile || banner?.mobile || img)
-            }
-          />
-          <img src={img} alt="" />
-        </picture>
+        <ShopPicture
+          desktopSrc={img}
+          mobileSrc={
+            v.mobile || (v.image ? img : c?.mobile || banner?.mobile || img)
+          }
+          alt={v.title || c?.title || ""}
+          desktopWidth={1280}
+          desktopHeight={420}
+          mobileWidth={740}
+          mobileHeight={320}
+          sizes="(max-width: 740px) 92vw, 88vw"
+          quality={78}
+          priority
+        />
       )}
       <div>
         <span>{v.kicker}</span>
@@ -317,7 +323,16 @@ export function Journal({ d }: { d: Data }) {
               {new Date(post.created).toLocaleDateString("fa-IR")}
             </p>
             {post.image && (
-              <img className="articlePhoto" src={post.image} alt={post.title} />
+              <ShopImage
+                className="articlePhoto"
+                src={post.image}
+                alt={post.title}
+                width={960}
+                height={640}
+                sizes="(max-width: 740px) 92vw, 72vw"
+                quality={78}
+                priority
+              />
             )}
             <p>{post.body}</p>
             <a href="/shop">{v.browse}</a>
@@ -342,7 +357,16 @@ export function Journal({ d }: { d: Data }) {
             <div className="postGrid">
               {filtered.slice(index * 6, index * 6 + 6).map((x) => (
                 <a key={x.id} href={"/blog/" + x.id}>
-                  {x.image && <img src={x.image} alt="" />}
+                  {x.image && (
+                    <ShopImage
+                      src={x.image}
+                      alt={x.title}
+                      width={480}
+                      height={320}
+                      sizes="(max-width: 740px) 92vw, 30vw"
+                      quality={72}
+                    />
+                  )}
                   <span>{x.topic}</span>
                   <h3>{x.title}</h3>
                   {x.body.slice(0, 95)}…
@@ -405,7 +429,15 @@ export function Outfit({
         {items.map((x) => (
           <div key={x.id}>
             <a href={"/product/" + x.slug}>
-              <img className="hero" src={x.images[0]?.url} alt={x.name} />
+              <ShopImage
+              className="hero"
+              src={x.images[0]?.url}
+              alt={x.name}
+              width={320}
+              height={426}
+              sizes="(max-width: 740px) 46vw, 22vw"
+              quality={72}
+            />
               <h3>{x.name}</h3>
             </a>
             <select

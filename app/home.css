@@ -207,7 +207,7 @@
 .perks a,
 .dock > *,
 .strip,
-.campaign h2,
+.campaign :is(h1, h2),
 .shelf h2,
 .bar h1,
 .rounds a {
