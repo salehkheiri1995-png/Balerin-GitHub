@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { prefs, picks as selectedProducts } from "../interior";
 import { homepage } from "../homepage";
 import { inMenu } from "../showcase";
@@ -48,11 +49,11 @@ export function Mega({ d }: { d: Data }) {
               );
               return (
                 <div key={root.id}>
-                  <a href={"/category/" + root.id}>
+                  <Link href={"/category/" + root.id}>
                     <b>{root.name}</b>
-                  </a>
+                  </Link>
                   {subItems.map((x) => (
-                    <a
+                    <Link
                       key={x.id}
                       href={"/category/" + x.id}
                       style={
@@ -63,21 +64,21 @@ export function Mega({ d }: { d: Data }) {
                     >
                       {x.depth > 1 ? "↳ " : ""}
                       {x.name}
-                    </a>
+                    </Link>
                   ))}
                 </div>
               );
             })}
           <div>
-            <a href="/shop">{homepage(d.settings).all}</a>
+            <Link href="/shop">{homepage(d.settings).all}</Link>
             {d.content
               .filter(
                 (x) => x.kind === "collection" && inMenu(d.settings, x.id),
               )
               .map((c) => (
-                <a key={c.id} href={"/collection/" + c.id}>
+                <Link key={c.id} href={"/collection/" + c.id}>
                   {c.title}
-                </a>
+                </Link>
               ))}
           </div>
         </div>
@@ -112,23 +113,23 @@ export function Crumb({ d }: { d: Data }) {
   if (d.page === "product" || (!d.page && !d.query.q)) return null;
   return (
     <div className="trail">
-      <a href="/">خانه</a>
+      <Link href="/">خانه</Link>
       <ChevronLeft />
       {(cat || d.page === "collection") && (
         <>
-          <a href="/shop">فروشگاه</a>
+          <Link href="/shop">فروشگاه</Link>
           <ChevronLeft />
         </>
       )}
       {ancestors.map((a) => (
         <span key={a.id} style={{ display: "contents" }}>
-          <a href={"/category/" + a.id}>{a.name}</a>
+          <Link href={"/category/" + a.id}>{a.name}</Link>
           <ChevronLeft />
         </span>
       ))}
       {d.page === "blog" && item && (
         <>
-          <a href="/blog">مجله</a>
+          <Link href="/blog">مجله</Link>
           <ChevronLeft />
         </>
       )}
@@ -335,28 +336,28 @@ export function Journal({ d }: { d: Data }) {
               />
             )}
             <p>{post.body}</p>
-            <a href="/shop">{v.browse}</a>
+            <Link href="/shop">{v.browse}</Link>
           </>
         ) : (
           <>
             <h1>{v.journal}</h1>
             <div className="subgroups">
-              <a href="/blog">{v.articles}</a>
+              <Link href="/blog">{v.articles}</Link>
               {Array.from(
                 new Set(articles.map((x) => x.topic).filter(Boolean)),
               ).map((t) => (
-                <a
+                <Link
                   key={t}
                   aria-current={topic === t}
                   href={"/blog?topic=" + encodeURIComponent(t)}
                 >
                   {t}
-                </a>
+                </Link>
               ))}
             </div>
             <div className="postGrid">
               {filtered.slice(index * 6, index * 6 + 6).map((x) => (
-                <a key={x.id} href={"/blog/" + x.id}>
+                <Link key={x.id} href={"/blog/" + x.id}>
                   {x.image && (
                     <ShopImage
                       src={x.image}
@@ -370,7 +371,7 @@ export function Journal({ d }: { d: Data }) {
                   <span>{x.topic}</span>
                   <h3>{x.title}</h3>
                   {x.body.slice(0, 95)}…
-                </a>
+                </Link>
               ))}
             </div>
             <Pages
@@ -390,9 +391,9 @@ export function Journal({ d }: { d: Data }) {
           .sort((a, b) => b.views - a.views)
           .slice(0, 5)
           .map((x) => (
-            <a key={x.id} href={"/blog/" + x.id}>
+            <Link key={x.id} href={"/blog/" + x.id}>
               {x.title}
-            </a>
+            </Link>
           ))}
       </aside>
     </div>
@@ -428,7 +429,7 @@ export function Outfit({
       <div className="cards">
         {items.map((x) => (
           <div key={x.id}>
-            <a href={"/product/" + x.slug}>
+            <Link href={"/product/" + x.slug}>
               <ShopImage
               className="hero"
               src={x.images[0]?.url}
@@ -439,7 +440,7 @@ export function Outfit({
               quality={72}
             />
               <h3>{x.name}</h3>
-            </a>
+            </Link>
             <select
               aria-label={"انتخاب " + x.name}
               value={picks[x.id] || ""}

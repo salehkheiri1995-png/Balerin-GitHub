@@ -16,9 +16,9 @@ export function check(
   if (!condition) throw Error(msg);
 }
 export async function identity(admin = false) {
-  const token = hash(
-    (await cookies()).get(admin ? "manager" : "sid")?.value || "",
-  );
+  const raw = (await cookies()).get(admin ? "manager" : "sid")?.value;
+  if (!raw) return null;
+  const token = hash(raw);
   return db.session.findFirst({
     where: { ...(admin?{adminId:{not:null}}:{user:{blocked:false}}),token, expires: { gt: new Date() } },
     include: { user: true, admin: true },

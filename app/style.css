@@ -498,3 +498,8 @@ footer {
     max-width: 47%;
   }
 }
+
+@keyframes navProgSlide {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { Scale, Ruler, ZoomIn, X } from "lucide-react";
 import type { StoreData } from "../data";
@@ -54,18 +55,18 @@ export function useCompare(products: Product[], copy: Record<string, string>) {
     button,
     count: ids.length,
     bar: ids.length > 0 && (
-      <a className="compareBar" href="/compare">
+      <Link className="compareBar" href="/compare">
         <Scale />
         مقایسه محصولات ({fa(ids.length)})
-      </a>
+      </Link>
     ),
     table: (
       <section>
         <div className="bar">
           <h1>{copy.pageTitle}</h1>
-          <a href="/" className="outline">
+          <Link href="/" className="outline">
             {copy.addItem}
-          </a>
+          </Link>
         </div>
         {ids.length < 2 && <p>{copy.compareHint}</p>}
         {!!ids.length && (
@@ -77,14 +78,14 @@ export function useCompare(products: Product[], copy: Record<string, string>) {
                     <th>محصول</th>
                     {selected.map((p) => (
                       <th key={p.id}>
-                        <a href={"/product/" + p.slug}>
+                        <Link href={"/product/" + p.slug}>
                           <img
                             width="125"
                             src={p.images[0]?.url}
                             alt={p.name}
                           />
                           {p.name}
-                        </a>
+                        </Link>
                         {button(p.id)}
                       </th>
                     ))}

@@ -1,65 +1,110 @@
-import { Orders } from "./commerce";
-import { Studio } from "./studio";
-import ProductEditor from "./product-editor";
-import {
-  BulkAndExcelManager,
-  CategoryManager,
-  ProductCatalog,
-  QuickInventory,
-  ReviewsManager,
-  WatchlistManager,
-} from "./catalog-hub";
-import {
-  AlertCenter,
-  MessagesManager,
-  PaymentsLedger,
-  ReturnsManager,
-  TicketsManager,
-} from "./ops-hub";
-import {
-  AbandonedCartsManager,
-  CampaignsManager,
-  CouponsManager,
-  CustomerProfileView,
-  CustomersManager,
-  NewsletterManager,
-} from "./growth-hub";
-import {
-  BannersManager,
-  CollectionsManager,
-  JournalManager,
-} from "./content-hub";
-import {
-  AuditLogHub,
-  DispatchLogHub,
-  ProductReportHub,
-  SalesReportHub,
-} from "./reports-hub";
-import {
-  GeneralSettingsHub,
-  ManagersHub,
-  ShippingManager,
-} from "./settings-hub";
+import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Overview, Sidebar } from "./overview";
 import { Store, Bell, Search, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
 import { mailPanel, emailTemplate } from "../../email-config";
-import MailPanel from "./mail-panel";
-import SmsEditor from "./sms-editor";
 import { events } from "../../sms-templates";
 import { template } from "../../sms-events";
 import { smsPanel } from "../../sms-config";
-import SmsPanel from "./sms-panel";
 import { adminPayment } from "../../payment-config";
-import GatewayPanel from "./gateway-panel";
 import { providerName, paymentOptions } from "../../gateway";
 import { db, identity } from "../../lib";
 import { states, fa } from "../../money";
 import Form from "./form";
-import HomeEditor from "./home-editor";
-import Interior from "./interior";
-import Showcase from "./showcase";
 import { layout } from "../../showcase";
+
+const Orders = dynamic(() => import("./commerce").then((m) => m.Orders));
+const Studio = dynamic(() => import("./studio").then((m) => m.Studio));
+const ProductEditor = dynamic(() => import("./product-editor"));
+const BulkAndExcelManager = dynamic(() =>
+  import("./catalog-hub").then((m) => m.BulkAndExcelManager),
+);
+const CategoryManager = dynamic(() =>
+  import("./catalog-hub").then((m) => m.CategoryManager),
+);
+const ProductCatalog = dynamic(() =>
+  import("./catalog-hub").then((m) => m.ProductCatalog),
+);
+const QuickInventory = dynamic(() =>
+  import("./catalog-hub").then((m) => m.QuickInventory),
+);
+const ReviewsManager = dynamic(() =>
+  import("./catalog-hub").then((m) => m.ReviewsManager),
+);
+const WatchlistManager = dynamic(() =>
+  import("./catalog-hub").then((m) => m.WatchlistManager),
+);
+const AlertCenter = dynamic(() =>
+  import("./ops-hub").then((m) => m.AlertCenter),
+);
+const MessagesManager = dynamic(() =>
+  import("./ops-hub").then((m) => m.MessagesManager),
+);
+const PaymentsLedger = dynamic(() =>
+  import("./ops-hub").then((m) => m.PaymentsLedger),
+);
+const ReturnsManager = dynamic(() =>
+  import("./ops-hub").then((m) => m.ReturnsManager),
+);
+const TicketsManager = dynamic(() =>
+  import("./ops-hub").then((m) => m.TicketsManager),
+);
+const AbandonedCartsManager = dynamic(() =>
+  import("./growth-hub").then((m) => m.AbandonedCartsManager),
+);
+const CampaignsManager = dynamic(() =>
+  import("./growth-hub").then((m) => m.CampaignsManager),
+);
+const CouponsManager = dynamic(() =>
+  import("./growth-hub").then((m) => m.CouponsManager),
+);
+const CustomerProfileView = dynamic(() =>
+  import("./growth-hub").then((m) => m.CustomerProfileView),
+);
+const CustomersManager = dynamic(() =>
+  import("./growth-hub").then((m) => m.CustomersManager),
+);
+const NewsletterManager = dynamic(() =>
+  import("./growth-hub").then((m) => m.NewsletterManager),
+);
+const BannersManager = dynamic(() =>
+  import("./content-hub").then((m) => m.BannersManager),
+);
+const CollectionsManager = dynamic(() =>
+  import("./content-hub").then((m) => m.CollectionsManager),
+);
+const JournalManager = dynamic(() =>
+  import("./content-hub").then((m) => m.JournalManager),
+);
+const AuditLogHub = dynamic(() =>
+  import("./reports-hub").then((m) => m.AuditLogHub),
+);
+const DispatchLogHub = dynamic(() =>
+  import("./reports-hub").then((m) => m.DispatchLogHub),
+);
+const ProductReportHub = dynamic(() =>
+  import("./reports-hub").then((m) => m.ProductReportHub),
+);
+const SalesReportHub = dynamic(() =>
+  import("./reports-hub").then((m) => m.SalesReportHub),
+);
+const GeneralSettingsHub = dynamic(() =>
+  import("./settings-hub").then((m) => m.GeneralSettingsHub),
+);
+const ManagersHub = dynamic(() =>
+  import("./settings-hub").then((m) => m.ManagersHub),
+);
+const ShippingManager = dynamic(() =>
+  import("./settings-hub").then((m) => m.ShippingManager),
+);
+const MailPanel = dynamic(() => import("./mail-panel"));
+const SmsEditor = dynamic(() => import("./sms-editor"));
+const SmsPanel = dynamic(() => import("./sms-panel"));
+const GatewayPanel = dynamic(() => import("./gateway-panel"));
+const HomeEditor = dynamic(() => import("./home-editor"));
+const Interior = dynamic(() => import("./interior"));
+const Showcase = dynamic(() => import("./showcase"));
 const tabs = [
   "داشبورد",
   "سفارش‌ها",
@@ -143,23 +188,31 @@ export default async function Admin({
       : t,
   );
   const i = allowed[Number(tab)] ? Number(tab) : 0;
-  const [tickets, reviews, processing] = await Promise.all([
+  const needsCats = [3, 4, 13, 34].includes(i);
+  const [tickets, reviews, processing, cats] = await Promise.all([
     db.inbox.count({ where: { kind: "ticket", done: false } }),
     db.productReview.count({ where: { approved: false } }),
     db.order.count({ where: { status: { in: states.slice(1, 3) } } }),
+    needsCats ? db.category.findMany() : Promise.resolve([]),
   ]);
-  const cats = await db.category.findMany();
-  const products = () =>
-    db.product.findMany({
-      include: {
-        images: { orderBy: { position: "asc" } },
-        variants: true,
+  const productSummaries = async () => {
+    const list = await db.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
+        price: true,
+        sale: true,
+        active: true,
+        categoryId: true,
         category: { select: { name: true } },
+        images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+        variants: { select: { id: true, size: true, color: true, stock: true } },
       },
       orderBy: { createdAt: "desc" },
     });
-  const toSummary = (list: Awaited<ReturnType<typeof products>>) =>
-    list.map((p) => ({
+    return list.map((p) => ({
       id: p.id,
       name: p.name,
       slug: p.slug,
@@ -170,25 +223,9 @@ export default async function Admin({
       categoryId: p.categoryId,
       categoryName: p.category.name,
       image: p.images[0]?.url || "/brand.webp",
-      variants: p.variants.map((v) => ({
-        id: v.id,
-        size: v.size,
-        color: v.color,
-        stock: v.stock,
-      })),
+      variants: p.variants,
     }));
-  function product(p?: Awaited<ReturnType<typeof products>>[number]) {
-    return (
-      <ProductEditor
-        product={p}
-        categories={cats.map((c) => ({
-          id: c.id,
-          name: c.name,
-          parentId: c.parentId,
-        }))}
-      />
-    );
-  }
+  };
   const rows: {
     title: string;
     preview?: React.ReactNode;
@@ -206,7 +243,9 @@ export default async function Admin({
         search={q}
         orders={(
           await db.order.findMany({
+            where: focus ? { id: focus } : undefined,
             orderBy: { createdAt: "desc" },
+            take: 300,
             include: {
               items: true,
               user: true,
@@ -222,23 +261,23 @@ export default async function Admin({
         }))}
       />
     );
-  if (i === 30) top = <QuickInventory items={toSummary(await products())} />;
-  if (i === 31)
+  if (i === 30) top = <QuickInventory items={await productSummaries()} />;
+  if (i === 31) {
+    const [skins, themeSetting, sampleProduct] = await Promise.all([
+      db.setting.findMany({ where: { id: { startsWith: "private.skin." } } }),
+      db.setting.findUnique({ where: { id: "theme" } }),
+      db.product.findFirst({ where: { active: true }, select: { slug: true } }),
+    ]);
     top = (
       <Studio
         library={Object.fromEntries(
-          (
-            await db.setting.findMany({
-              where: { id: { startsWith: "private.skin." } },
-            })
-          ).map((x) => [x.id.slice("private.skin.".length), x.value]),
+          skins.map((x) => [x.id.slice("private.skin.".length), x.value]),
         )}
-        value={
-          (await db.setting.findUnique({ where: { id: "theme" } }))?.value || ""
-        }
-        example={(await products()).find((p) => p.active)?.slug}
+        value={themeSetting?.value || ""}
+        example={sampleProduct?.slug}
       />
     );
+  }
   if (i === 34) {
     const [prefs, links, goods] = await Promise.all([
       db.setting.findMany({ where: { id: { in: ["homepage", "eta"] } } }),
@@ -250,7 +289,12 @@ export default async function Admin({
       }),
       db.product.findMany({
         where: { active: true },
-        include: { images: true },
+        select: {
+          name: true,
+          slug: true,
+          categoryId: true,
+          images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+        },
       }),
     ]);
     top = (
@@ -278,13 +322,15 @@ export default async function Admin({
   }
   if (i === 35) top = <Interior kind={stage || "product"} focus={focus} />;
   if (i === 33) {
-    const cards = await db.content.findMany({
-      where: { kind: { in: ["collection", "banner", "campaign"] } },
-      orderBy: [{ priority: "asc" }, { created: "asc" }],
-    });
-    const s = await db.setting.findMany({
-      where: { id: { in: ["sections", "showcase"] } },
-    });
+    const [cards, s] = await Promise.all([
+      db.content.findMany({
+        where: { kind: { in: ["collection", "banner", "campaign"] } },
+        orderBy: [{ priority: "asc" }, { created: "asc" }],
+      }),
+      db.setting.findMany({
+        where: { id: { in: ["sections", "showcase"] } },
+      }),
+    ]);
     top = (
       <Showcase
         initial={layout(
@@ -346,28 +392,50 @@ export default async function Admin({
   }
   if (i === 3 && (focus || create)) {
     const p = focus
-      ? (await products()).find((p) => p.id === focus)
+      ? await db.product.findUnique({
+          where: { id: focus },
+          include: {
+            images: { orderBy: { position: "asc" } },
+            variants: true,
+          },
+        })
       : undefined;
     top =
       !focus || p ? (
-        product(p)
+        <ProductEditor
+          product={p || undefined}
+          categories={cats.map((c) => ({
+            id: c.id,
+            name: c.name,
+            parentId: c.parentId,
+          }))}
+        />
       ) : (
         <div className="pcard">
           <div className="phead">
             <h3>محصول پیدا نشد</h3>
-            <a href="?tab=3">فهرست محصولات ←</a>
+            <Link href="/admin?tab=3" prefetch={false}>
+              فهرست محصولات ←
+            </Link>
           </div>
           <p>این کالا پیدا نشد یا حذف شده است.</p>
         </div>
       );
   } else if (i === 3) {
-    const trial =
+    const [trial, paused, items] = await Promise.all([
       a.role === "SUPER_ADMIN"
-        ? await db.content.findUnique({ where: { id: "trial-balerin-100" } })
-        : null;
-    const paused =
-      trial &&
-      (await db.setting.findUnique({ where: { id: "private.trialHidden" } }));
+        ? db.content.findUnique({ where: { id: "trial-balerin-100" } })
+        : Promise.resolve(null),
+      a.role === "SUPER_ADMIN"
+        ? db.setting.findUnique({ where: { id: "private.trialHidden" } })
+        : Promise.resolve(null),
+      productSummaries(),
+    ]);
+    const showDeleteTrial =
+      Boolean(trial && paused) &&
+      (await db.setting.findUnique({
+        where: { id: "private.balerin.catalog.v1" },
+      }))?.value === "installed";
     top = (
       <>
         {trial && (
@@ -395,7 +463,7 @@ export default async function Admin({
                 value={paused ? "restore" : "hide"}
               />
             </Form>
-            {paused && (await db.setting.findUnique({where:{id:"private.balerin.catalog.v1"}}))?.value==="installed" && (
+            {showDeleteTrial && (
               <details>
                 <summary>حذف دائمی ۱۰۰ نمونه</summary>
                 <p>۶ کالکشن وابسته هم حذف می‌شوند. اگر نمونه‌ای سفارش، سبد، نظر، علاقه‌مندی یا درخواست موجودی داشته باشد عملیات لغو می‌شود. پیش از حذف پشتیبان بگیرید.</p>
@@ -410,7 +478,7 @@ export default async function Admin({
           </div>
         )}
         <ProductCatalog
-          items={toSummary(await products())}
+          items={items}
           categories={cats.map((c) => ({
             id: c.id,
             name: c.name,
@@ -1087,21 +1155,22 @@ export default async function Admin({
     <main className="admin console">
       <div className="opsBar">
         <div>
-          <a href="/admin">
+          <Link href="/admin" prefetch={false}>
             <img src="/brand.webp" alt="" />
             پنل مدیریت بالرین
-          </a>
-          <a
-            href={a.role === "SUPPORT" ? "?tab=29" : "?tab=32"}
+          </Link>
+          <Link
+            href={a.role === "SUPPORT" ? "/admin?tab=29" : "/admin?tab=32"}
+            prefetch={false}
             aria-label="اعلان‌ها"
           >
             <Bell size={18} />
             {tickets > 0 && fa(tickets)}
-          </a>
-          <a href="/">
+          </Link>
+          <Link href="/" prefetch={false}>
             <Store size={17} />
             <span>مشاهده فروشگاه</span>
-          </a>
+          </Link>
           <Form op="exit" label="خروج">
             <span>{a.login}</span>
           </Form>
@@ -1117,19 +1186,22 @@ export default async function Admin({
           {i !== 0 && (
             <div className="opsTitle">
               <h1>{tabs[i]}</h1>
-              <a href="/admin">بازگشت به داشبورد ←</a>
+              <Link href="/admin" prefetch={false}>
+                بازگشت به داشبورد ←
+              </Link>
             </div>
           )}
           {(low || pending || stage === "processing") && (
-            <a className="outline" href={"?tab=" + i}>
+            <Link className="outline" href={"/admin?tab=" + i} prefetch={false}>
               حذف فیلتر ×
-            </a>
+            </Link>
           )}
           {[0, 3, 4, 14, 16, 33, 34].includes(i) && allowed[35] && (
-            <a
+            <Link
               className="outline"
+              prefetch={false}
               href={
-                "?tab=35&stage=" +
+                "/admin?tab=35&stage=" +
                 (i === 4
                   ? "category"
                   : [14, 16].includes(i)
@@ -1138,17 +1210,17 @@ export default async function Admin({
               }
             >
               مدیریت صفحات داخلی ←
-            </a>
+            </Link>
           )}
           {[0, 31, 33].includes(i) && allowed[34] && (
-            <a className="outline" href="?tab=34">
+            <Link className="outline" href="/admin?tab=34" prefetch={false}>
               مدیریت کامل صفحه اصلی ←
-            </a>
+            </Link>
           )}
           {[0, 13, 14, 16].includes(i) && allowed[33] && (
-            <a className="outline" href="?tab=33">
+            <Link className="outline" href="/admin?tab=33" prefetch={false}>
               مدیریت ویترین صفحه اصلی و کالکشن فصل ←
-            </a>
+            </Link>
           )}
           {i === 27 && (
             <>

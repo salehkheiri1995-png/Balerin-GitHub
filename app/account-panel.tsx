@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {
   ContactOptions,
   AddressBook,
@@ -29,7 +30,7 @@ import {
   Phone,
   AlertCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StoreData } from "../data";
 import { fa, money, states } from "../money";
 import { ReturnOrder } from "./returns-ui";
@@ -85,9 +86,38 @@ export default function AccountPanel({
 
   const unread = u.notices.filter((n) => !n.seen).length;
   const primary = u.addresses.find((a) => a.primary) || u.addresses.at(-1);
-  const [key, title] =
+  const initialSection = (
     links.find((l) => l[0] === query.section) ||
-    links[query.paid || query.failed || query.order ? 1 : 0];
+    links[query.paid || query.failed || query.order ? 1 : 0]
+  )[0];
+  const [activeSection, setActiveSection] = useState<string>(initialSection);
+  const [activeOrder, setActiveOrder] = useState<string>(query.order || "");
+
+  useEffect(() => {
+    setActiveSection(initialSection);
+    setActiveOrder(query.order || "");
+    if (query.stage !== undefined) filter(query.stage || "");
+  }, [initialSection, query.order, query.stage]);
+
+  const [key, title] =
+    links.find((l) => l[0] === activeSection) || links[0];
+
+  function nav(
+    e: React.MouseEvent,
+    sec: string,
+    opts?: { order?: string; stage?: string },
+  ) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+      return;
+    e.preventDefault();
+    setActiveSection(sec);
+    setActiveOrder(opts?.order || "");
+    if (opts?.stage !== undefined) filter(opts.stage);
+    const params = new URLSearchParams({ section: sec });
+    if (opts?.order) params.set("order", opts.order);
+    if (opts?.stage) params.set("stage", opts.stage);
+    window.history.replaceState(null, "", "/account?" + params.toString());
+  }
 
   const threads = tickets.filter((t) => t.kind === "ticket");
   const openTickets = threads.filter((t) => !t.done).length;
@@ -115,8 +145,8 @@ export default function AccountPanel({
   const countByStatus = (status: string) =>
     u.orders.filter((o) => o.status === status).length;
 
-  const focusedOrder = query.order
-    ? u.orders.find((o) => o.id === query.order)
+  const focusedOrder = activeOrder
+    ? u.orders.find((o) => o.id === activeOrder)
     : undefined;
 
   const list = u.orders.filter(
@@ -135,11 +165,22 @@ export default function AccountPanel({
       location.reload();
     };
 
-  const empty = (text: string, url = "/shop", cta = "مشاهده فروشگاه") => (
+  const empty = (
+    text: string,
+    url = "/shop",
+    cta = "مشاهده فروشگاه",
+    onClick?: (e: React.MouseEvent) => void,
+  ) => (
     <div className="emptyList">
       <ShoppingBag />
       <p>{text}</p>
-      <a href={url}>{cta} ←</a>
+      {onClick ? (
+        <a href={url} onClick={onClick}>
+          {cta} ←
+        </a>
+      ) : (
+        <Link href={url}>{cta} ←</Link>
+      )}
     </div>
   );
 
@@ -164,6 +205,7 @@ export default function AccountPanel({
             <div className="ordRowTop">
               <a
                 href={href("orders") + "&order=" + o.id}
+                onClick={(e) => nav(e, "orders", { order: o.id })}
                 className="ordCode"
               >
                 سفارش <bdi dir="ltr">#{shortCode}</bdi>
@@ -188,6 +230,7 @@ export default function AccountPanel({
             </a>
             <a
               href={href("orders") + "&order=" + o.id}
+              onClick={(e) => nav(e, "orders", { order: o.id })}
               className="ordBtnOutline"
             >
               جزئیات
@@ -214,6 +257,7 @@ export default function AccountPanel({
           <div className="ordDetailTitle">
             <a
               href={href("orders")}
+              onClick={(e) => nav(e, "orders")}
               className="ordBackIcon"
               aria-label="بازگشت به سفارش‌ها"
             >
@@ -236,6 +280,7 @@ export default function AccountPanel({
             </a>
             <a
               href={href("support") + "&order=" + (o.publicCode || "")}
+              onClick={(e) => nav(e, "support", { order: o.publicCode || "" })}
               className="ordBtnTint"
             >
               <Headphones size={15} />
@@ -300,9 +345,9 @@ export default function AccountPanel({
                     />
                     <div>
                       {p ? (
-                        <a href={"/product/" + p.slug} className="ordItemName">
+                        <Link href={"/product/" + p.slug} className="ordItemName">
                           {item.name}
-                        </a>
+                        </Link>
                       ) : (
                         <span className="ordItemName">{item.name}</span>
                       )}
@@ -404,6 +449,7 @@ export default function AccountPanel({
             <a
               key={id}
               href={href(id)}
+              onClick={(e) => nav(e, id)}
               aria-current={id === key ? "page" : undefined}
             >
               <Icon size={18} />
@@ -413,14 +459,14 @@ export default function AccountPanel({
           ))}
         </div>
         <div className="sideQuick">
-          <a href="/tracking">
+          <Link href="/tracking">
             <Truck size={15} />
             پیگیری سفارش
-          </a>
-          <a href="/contact">
+          </Link>
+          <Link href="/contact">
             <Phone size={15} />
             تماس با ما
-          </a>
+          </Link>
         </div>
         <button
           type="button"
@@ -449,10 +495,14 @@ export default function AccountPanel({
                 </p>
               </div>
               <div className="welcomeBtns">
-                <a href="/shop" className="welcomePrimary">
+                <Link href="/shop" className="welcomePrimary">
                   ادامه خرید
-                </a>
-                <a href={href("support")} className="welcomeGhost">
+                </Link>
+                <a
+                  href={href("support")}
+                  onClick={(e) => nav(e, "support")}
+                  className="welcomeGhost"
+                >
                   ثبت تیکت پشتیبانی
                 </a>
               </div>
@@ -472,6 +522,7 @@ export default function AccountPanel({
                 </div>
                 <a
                   href={href("orders") + "&order=" + pendingOrder.id}
+                  onClick={(e) => nav(e, "orders", { order: pendingOrder.id })}
                   className="ordBtnOutline"
                 >
                   جزئیات سفارش
@@ -491,6 +542,7 @@ export default function AccountPanel({
                 </div>
                 <a
                   href={href(!u.name ? "profile" : "addresses")}
+                  onClick={(e) => nav(e, !u.name ? "profile" : "addresses")}
                   className="primary"
                 >
                   {!u.name ? "تکمیل پروفایل" : "ثبت آدرس"}
@@ -499,28 +551,44 @@ export default function AccountPanel({
             )}
 
             <div className="shopStats">
-              <a href={href("orders")} className="pcard statTile">
+              <a
+                href={href("orders")}
+                onClick={(e) => nav(e, "orders")}
+                className="pcard statTile"
+              >
                 <span className="statIcon brand">
                   <Package size={19} />
                 </span>
                 <small>کل سفارش‌ها</small>
                 <strong>{fa(u.orders.length)}</strong>
               </a>
-              <a href={href("orders")} className="pcard statTile">
+              <a
+                href={href("orders")}
+                onClick={(e) => nav(e, "orders")}
+                className="pcard statTile"
+              >
                 <span className="statIcon emerald">
                   <Wallet size={19} />
                 </span>
                 <small>مجموع خریدهای موفق</small>
                 <strong>{money(totalSpent)}</strong>
               </a>
-              <a href={href("likes")} className="pcard statTile">
+              <a
+                href={href("likes")}
+                onClick={(e) => nav(e, "likes")}
+                className="pcard statTile"
+              >
                 <span className="statIcon rose">
                   <Heart size={19} />
                 </span>
                 <small>علاقه‌مندی‌ها</small>
                 <strong>{fa(saved.length)}</strong>
               </a>
-              <a href={href("support")} className="pcard statTile">
+              <a
+                href={href("support")}
+                onClick={(e) => nav(e, "support")}
+                className="pcard statTile"
+              >
                 <span className="statIcon amber">
                   <Headphones size={19} />
                 </span>
@@ -541,6 +609,7 @@ export default function AccountPanel({
                 <a
                   key={st}
                   href={href("orders") + "&stage=" + encodeURIComponent(st)}
+                  onClick={(e) => nav(e, "orders", { stage: st })}
                   className="pcard statusPill"
                 >
                   <span>
@@ -555,7 +624,7 @@ export default function AccountPanel({
             <section className="pcard">
               <div className="phead">
                 <h3>آخرین سفارش‌ها</h3>
-                <a href={href("orders")}>
+                <a href={href("orders")} onClick={(e) => nav(e, "orders")}>
                   مشاهده همه ({fa(u.orders.length)})
                 </a>
               </div>
@@ -575,7 +644,9 @@ export default function AccountPanel({
                     <MapPin size={16} />
                     آدرس پیش‌فرض تحویل
                   </h3>
-                  <a href={href("addresses")}>مدیریت آدرس‌ها</a>
+                  <a href={href("addresses")} onClick={(e) => nav(e, "addresses")}>
+                    مدیریت آدرس‌ها
+                  </a>
                 </div>
                 {primary ? (
                   <div className="dashAddrBox">
@@ -597,7 +668,9 @@ export default function AccountPanel({
                 ) : (
                   <p className="mutedText">
                     هنوز آدرسی ثبت نکرده‌اید.{" "}
-                    <a href={href("addresses")}>افزودن آدرس ←</a>
+                    <a href={href("addresses")} onClick={(e) => nav(e, "addresses")}>
+                      افزودن آدرس ←
+                    </a>
                   </p>
                 )}
               </section>
@@ -608,7 +681,9 @@ export default function AccountPanel({
                     <Bell size={16} />
                     آخرین اعلان‌ها
                   </h3>
-                  <a href={href("notices")}>همه اعلان‌ها</a>
+                  <a href={href("notices")} onClick={(e) => nav(e, "notices")}>
+                    همه اعلان‌ها
+                  </a>
                 </div>
                 {u.notices.length ? (
                   <div className="dashNoticeList">
@@ -635,7 +710,7 @@ export default function AccountPanel({
             {key !== "addresses" && (
               <div className="phead">
                 <h2>{title}</h2>
-                <a href="/account">
+                <a href="/account" onClick={(e) => nav(e, "home")}>
                   پیشخوان <ChevronLeft size={16} />
                 </a>
               </div>
@@ -695,6 +770,7 @@ export default function AccountPanel({
                   "برای ثبت درخواست مرجوعی، جزئیات سفارش ارسال‌شده یا تحویل‌شده را باز کنید.",
                   href("orders"),
                   "رفتن به سفارش‌ها",
+                  (e) => nav(e, "orders"),
                 )
               ))}
 
@@ -716,9 +792,9 @@ export default function AccountPanel({
                   </label>
                   <div className="toolLine">
                     <button className="primary">ذخیره نام</button>
-                    <a href="/account?auth=reset" className="outline">
+                    <Link href="/account?auth=reset" className="outline">
                       تنظیم یا تغییر رمز عبور
-                    </a>
+                    </Link>
                   </div>
                 </form>
                 <ContactOptions u={u} />
@@ -833,7 +909,11 @@ export default function AccountPanel({
                       <option>پرداخت</option>
                       <option>سایر</option>
                     </select>
-                    <select name="orderCode" defaultValue={query.order || ""}>
+                    <select
+                      key={activeOrder}
+                      name="orderCode"
+                      defaultValue={activeOrder}
+                    >
                       <option value="">بدون سفارش مرتبط</option>
                       {u.orders
                         .filter((o) => o.publicCode)

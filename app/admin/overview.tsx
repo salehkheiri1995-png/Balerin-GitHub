@@ -1,129 +1,20 @@
+import Link from "next/link";
 import { db } from "../../lib";
 import { states, money, fa } from "../../money";
+export { Sidebar } from "./sidebar-nav";
 import {
-  LayoutDashboard,
   ShoppingBag,
   MessageSquare,
-  Package,
-  FolderTree,
   Users,
   TicketPercent,
-  Truck,
-  Settings,
-  CreditCard,
-  MessageCircle,
-  History,
-  Shield,
   Image as Picture,
-  Layers,
-  Newspaper,
-  Megaphone,
-  ChartColumn,
-  ShoppingCart,
-  Mail,
-  Send,
-  Bell,
-  BellRing,
-  Undo2,
-  Sheet,
-  TrendingUp,
-  Wallet,
-  Smartphone,
-  AtSign,
-  Mails,
-  Headphones,
   ArrowUpLeft,
   Plus,
   Boxes,
   AlertCircle,
   Clock3,
-} from "lucide-react";
-const icons = [
-  LayoutDashboard,
-  ShoppingBag,
-  MessageSquare,
-  Package,
-  FolderTree,
-  Users,
-  TicketPercent,
-  Truck,
-  Settings,
-  CreditCard,
-  MessageCircle,
-  History,
-  Shield,
-  Picture,
-  Layers,
-  Newspaper,
-  Megaphone,
-  ChartColumn,
-  ShoppingCart,
-  Mail,
-  Send,
-  BellRing,
-  Undo2,
-  Sheet,
-  TrendingUp,
   Wallet,
-  Smartphone,
-  AtSign,
-  Mails,
-  Headphones,
-  Boxes,
-  Layers,
-  Bell,
-  Layers,
-  LayoutDashboard,
-  Layers,
-];
-const groups: [string, number[]][] = [
-  ["عملیات روزانه", [0, 1, 29, 32, 19, 22, 9]],
-  ["کاتالوگ و انبار", [3, 30, 4, 23, 21, 2]],
-  ["مشتریان و بازاریابی", [5, 6, 16, 18, 20]],
-  ["محتوای فروشگاه", [34, 35, 33, 31, 13, 14, 15]],
-  ["گزارش‌ها", [24, 17, 10, 28, 11]],
-  ["تنظیمات", [8, 7, 25, 26, 27, 12]],
-];
-export function Sidebar({
-  allowed,
-  i,
-  counts,
-}: {
-  allowed: string[];
-  i: number;
-  counts: Record<number, number>;
-}) {
-  return (
-    <aside>
-      <input type="checkbox" id="manage-menu" />
-      <label htmlFor="manage-menu">☰ بخش‌های مدیریت</label>
-      <div>
-        {groups.map(
-          ([name, ids]) =>
-            ids.some((k) => allowed[k]) && (
-              <div className="navGroup" key={name}>
-                <small>{name}</small>
-                {ids.map((k) => {
-                  const Icon = icons[k];
-                  return allowed[k] ? (
-                    <a
-                      href={"?tab=" + k}
-                      aria-current={i === k ? "page" : undefined}
-                      key={k}
-                    >
-                      <Icon size={18} />
-                      {allowed[k]}
-                      {!!counts[k] && <b>{fa(counts[k])}</b>}
-                    </a>
-                  ) : null;
-                })}
-              </div>
-            ),
-        )}
-      </div>
-    </aside>
-  );
-}
+} from "lucide-react";
 export async function Overview({ support }: { support: boolean }) {
   const [paid, total, users, goods, latest, low, wait, reviews] =
     await Promise.all([
@@ -180,61 +71,61 @@ export async function Overview({ support }: { support: boolean }) {
         </div>
         {!support && (
           <div className="shortcuts">
-            <a href="?tab=3&new=1">
+            <Link href="/admin?tab=3&new=1" prefetch={false}>
               <Plus />
               افزودن محصول
-            </a>
-            <a href="?tab=6">
+            </Link>
+            <Link href="/admin?tab=6" prefetch={false}>
               <TicketPercent />
               تخفیف
-            </a>
-            <a href="?tab=13">
+            </Link>
+            <Link href="/admin?tab=13" prefetch={false}>
               <Picture />
               بنرها
-            </a>
+            </Link>
           </div>
         )}
       </div>
       <div className="opsAlerts">
-        <a href="?tab=1&stage=processing">
+        <Link href="/admin?tab=1&stage=processing" prefetch={false}>
           <Clock3 />
           {fa(wait)} سفارش در انتظار ارسال
-        </a>
+        </Link>
         {!support && (
-          <a href="?tab=3&low=1">
+          <Link href="/admin?tab=3&low=1" prefetch={false}>
             <AlertCircle />
             {fa(low.length)} تنوع با موجودی کم
-          </a>
+          </Link>
         )}
-        <a href="?tab=2&pending=1">
+        <Link href="/admin?tab=2&pending=1" prefetch={false}>
           <MessageSquare />
           {fa(reviews)} نظر در انتظار تأیید
-        </a>
+        </Link>
       </div>
       <div className="opsStats">
-        <a href={support ? "?tab=1" : "?tab=24"}>
+        <Link href={support ? "/admin?tab=1" : "/admin?tab=24"} prefetch={false}>
           <Wallet />
           مجموع فروش
           <strong>{money(paid.reduce((n, o) => n + o.total, 0))}</strong>
           <small>{fa(paid.length)} پرداخت موفق</small>
-        </a>
-        <a href="?tab=1">
+        </Link>
+        <Link href="/admin?tab=1" prefetch={false}>
           <ShoppingBag />
           سفارش‌ها<strong>{fa(total)}</strong>
           <small>مشاهده سفارش‌ها ←</small>
-        </a>
+        </Link>
         {!support && (
           <>
-            <a href="?tab=5">
+            <Link href="/admin?tab=5" prefetch={false}>
               <Users />
               مشتریان<strong>{fa(users)}</strong>
               <small>مدیریت حساب‌ها ←</small>
-            </a>
-            <a href="?tab=3">
+            </Link>
+            <Link href="/admin?tab=3" prefetch={false}>
               <Boxes />
               محصولات فعال<strong>{fa(goods)}</strong>
               <small>مدیریت کالا ←</small>
-            </a>
+            </Link>
           </>
         )}
       </div>
@@ -243,9 +134,9 @@ export async function Overview({ support }: { support: boolean }) {
           <div className="phead">
             <h3>فروش هفت روز اخیر</h3>
             {!support && (
-              <a href="?tab=24">
+              <Link href="/admin?tab=24" prefetch={false}>
                 گزارش کامل <ArrowUpLeft />
-              </a>
+              </Link>
             )}
           </div>
           <strong>{money(days.reduce((n, d) => n + d.value, 0))}</strong>
@@ -263,20 +154,21 @@ export async function Overview({ support }: { support: boolean }) {
           <div className="phead">
             <h3>هشدار موجودی</h3>
             {!support && (
-              <a href="?tab=3&low=1">
+              <Link href="/admin?tab=3&low=1" prefetch={false}>
                 همه <ArrowUpLeft />
-              </a>
+              </Link>
             )}
           </div>
           {!low.length && <p>همه کالاهای فعال بیش از سه عدد موجودی دارند.</p>}
           {low.slice(0, 3).map((x) => (
-            <a
+            <Link
               key={x.id}
               className="stockLine"
+              prefetch={false}
               href={
                 support
                   ? "/product/" + x.product.slug
-                  : "?tab=3&q=" + encodeURIComponent(x.product.name)
+                  : "/admin?tab=3&focus=" + x.product.id
               }
             >
               <img alt="" src={x.product.images[0]?.url || "/brand.webp"} />
@@ -287,25 +179,30 @@ export async function Overview({ support }: { support: boolean }) {
                 </small>
               </span>
               <b>{x.stock ? fa(x.stock) + " عدد" : "ناموجود"}</b>
-            </a>
+            </Link>
           ))}
         </div>
       </div>
       <div className="pcard">
         <div className="phead">
           <h3>آخرین سفارش‌ها</h3>
-          <a href="?tab=1">
+          <Link href="/admin?tab=1" prefetch={false}>
             همه سفارش‌ها <ArrowUpLeft />
-          </a>
+          </Link>
         </div>
         {!latest.length && <p>هنوز سفارشی ثبت نشده است.</p>}
         {latest.map((o) => (
-          <a className="recentOrder" key={o.id} href={"?tab=1&focus=" + o.id}>
+          <Link
+            className="recentOrder"
+            key={o.id}
+            prefetch={false}
+            href={"/admin?tab=1&focus=" + o.id}
+          >
             <bdi>{o.user.name || o.user.phone}</bdi>
             <span>{date(o.createdAt)}</span>
             <strong>{money(o.total)}</strong>
             <em data-state={states.indexOf(o.status)}>{o.status}</em>
-          </a>
+          </Link>
         ))}
       </div>
     </div>

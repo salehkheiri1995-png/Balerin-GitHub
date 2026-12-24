@@ -4,7 +4,7 @@ import { emailTemplate } from "./email-config";
 import { template } from "./sms-events";
 import { paymentOptions } from "./gateway";
 import { effective } from "./offers";
-import { db, catalog, identity } from "./lib";
+import { db, identity } from "./lib";
 
 export async function loadStore(
   uid?: string | null,
@@ -25,9 +25,14 @@ export async function loadStore(
   const needsAuthFlags = !uid || page === "account" || page === "checkout";
   const needsGateways = page === "checkout";
   const needsAccountExtras = Boolean(uid) && page === "account";
+  const needsShipping = ["cart", "checkout", "product", "shipping"].includes(page);
+  const needsAllProductImages = Boolean(query.color);
+  const needsProductDetails = page === "product" || page === "compare";
 
   const [
     products,
+    focusedProductImages,
+    focusedReviews,
     categories,
     user,
     shipping,
@@ -45,16 +50,49 @@ export async function loadStore(
   ] = await Promise.all([
     db.product.findMany({
       where: { active: true },
-      include:
-        page === "product"
-          ? catalog
-          : {
-              images: { orderBy: { position: "asc" } },
-              variants: true,
-              category: true,
-            },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
+        categoryId: true,
+        price: true,
+        sale: true,
+        summary: true,
+        features: true,
+        fabric: needsProductDetails,
+        length: needsProductDetails,
+        weight: needsProductDetails,
+        wash: needsProductDetails,
+        sizeChart: needsProductDetails,
+        description: needsProductDetails,
+        views: true,
+        active: true,
+        restocked: true,
+        createdAt: true,
+        images: {
+          orderBy: { position: "asc" },
+          ...(needsAllProductImages
+            ? {}
+            : { take: needsCatalogStats ? 2 : 1 }),
+        },
+        variants: true,
+        category: true,
+      },
       orderBy: { createdAt: "desc" },
     }),
+    page === "product" && route
+      ? db.productImage.findMany({
+          where: { product: { slug: route, active: true } },
+          orderBy: { position: "asc" },
+        })
+      : [],
+    page === "product" && route
+      ? db.productReview.findMany({
+          where: { product: { slug: route, active: true }, approved: true },
+          orderBy: { id: "desc" },
+        })
+      : [],
     db.category.findMany({ orderBy: { id: "asc" } }),
     uid
       ? db.user.findUnique({
@@ -94,10 +132,12 @@ export async function loadStore(
           },
         })
       : null,
-    db.shippingMethod.findMany({
-      where: { active: true },
-      orderBy: [{ sortOrder: "asc" }, { fee: "asc" }],
-    }),
+    needsShipping
+      ? db.shippingMethod.findMany({
+          where: { active: true },
+          orderBy: [{ sortOrder: "asc" }, { fee: "asc" }],
+        })
+      : [],
     db.setting.findMany({ where: { NOT: { id: { startsWith: "private." } } } }),
     needsCatalogStats
       ? db.orderItem.groupBy({
@@ -319,22 +359,17 @@ export async function loadStore(
     payOrder: payOrder?.order || null,
     content: published,
     products: products.map((p) => {
-      const revs =
-        (p as {
-          reviews?: {
-            id: string;
-            userId: string;
-            productId: string;
-            body: string;
-            approved: boolean;
-            question: boolean;
-            answer: string;
-            photo: string;
-            rating: number | null;
-          }[];
-        }).reviews || [];
+      const isFocused = page === "product" && p.slug === route;
+      const revs = isFocused ? focusedReviews : [];
       return {
         ...p,
+        fabric: (p as { fabric?: string }).fabric || "",
+        length: (p as { length?: string }).length || "",
+        weight: (p as { weight?: string }).weight || "",
+        wash: (p as { wash?: string }).wash || "",
+        sizeChart: (p as { sizeChart?: string }).sizeChart || "",
+        description: (p as { description?: string }).description || "",
+        images: isFocused && focusedProductImages.length ? focusedProductImages : p.images,
         reviews: revs.map(({ userId: _uid, ...review }) => ({
           ...review,
           verified: buyers.get(p.id)?.has(_uid) ?? false,

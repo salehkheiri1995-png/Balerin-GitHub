@@ -11,7 +11,8 @@ import "./home.css";
 import "./skin.css";
 import "./presets.css";
 import "./looks.css";
-import { cache } from "react";
+import { Suspense, cache } from "react";
+import NavProgress from "./nav-progress";
 import { design, variables, flags } from "../theme-controls";
 import { db, site } from "../lib";
 import { homepage } from "../homepage";
@@ -48,6 +49,9 @@ export default async function Layout({
         data-shop={v ? "yes" : undefined}
         style={style}
       >
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         {children}
       </body>
     </html>
