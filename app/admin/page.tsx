@@ -8,6 +8,7 @@ import { events } from "../../sms-templates";
 import { template } from "../../sms-events";
 import { smsPanel } from "../../sms-config";
 import { adminPayment } from "../../payment-config";
+import { loadSandbox } from "../../sandbox-config";
 import { providerName, paymentOptions } from "../../gateway";
 import { db, identity } from "../../lib";
 import { states, fa } from "../../money";
@@ -656,10 +657,15 @@ export default async function Admin({
       "privacy",
       "returns",
     ];
-    const found = await db.setting.findMany({ where: { id: { in: keys } } });
+    const [found, sandbox] = await Promise.all([
+      db.setting.findMany({ where: { id: { in: keys } } }),
+      loadSandbox(),
+    ]);
     top = (
       <GeneralSettingsHub
         values={Object.fromEntries(found.map((x) => [x.id, x.value]))}
+        sandbox={sandbox}
+        canSandbox={a.role === "SUPER_ADMIN"}
         allowedTabs={allowed
           .map((t, idx) => (t ? idx : -1))
           .filter((idx) => idx >= 0)}

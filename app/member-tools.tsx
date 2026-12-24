@@ -6,56 +6,307 @@ import { money, fa } from "../money";
 import { AddressForm, AddressItemCard } from "./address-ui";
 import { defaultContactPhone } from "../shipping-address";
 type U = NonNullable<StoreData["user"]>;
-export function ContactOptions({ u }: { u: U }) {
-  const [contact, set] = useState(""),
-    [code, C] = useState(""),
-    [busy, B] = useState(false);
+
+async function postCustomer(op: string, data: object) {
+  const res = await fetch("/api", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...data, op }),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok)
+    throw new Error(result.error || "عملیات انجام نشد. دوباره تلاش کنید.");
+  return result;
+}
+
+export function PhoneVerifyCard({
+  u,
+  compact = false,
+  onVerified,
+}: {
+  u: U;
+  compact?: boolean;
+  onVerified?: () => void;
+}) {
+  const needsNewNumber = !u.accountMobile;
+  const [phone, setPhone] = useState(u.accountMobile || "");
+  const [sent, setSent] = useState(false);
+  const [demoCode, setDemoCode] = useState("");
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function requestCode() {
+    const target = phone.trim();
+    if (!target) return setErr("شماره موبایل را وارد کنید.");
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await postCustomer("contactCode", { contact: target });
+      setSent(true);
+      setDemoCode(r.code || "");
+      setOtp("");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "ارسال کد تأیید انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!otp.trim()) return setErr("کد شش‌رقمی را وارد کنید.");
+    setBusy(true);
+    setErr("");
+    try {
+      await postCustomer("confirmContact", {
+        contact: phone.trim(),
+        code: otp.trim(),
+      });
+      if (onVerified) onVerified();
+      else location.reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "کد اشتباه یا منقضی شده است.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <>
-      <form
-        onSubmit={async (e) => {
-          const d = fields(e);
-          B(true);
-          try {
-            if (code) {
-              await send("confirmContact", { ...d, contact });
-              location.reload();
-            } else {
-              const r = await send("contactCode", { contact });
-              C(r.code || "ارسال شد");
-            }
-          } finally {
-            B(false);
-          }
-        }}
-      >
-        <h3>راه تماس دوم</h3>
-        <small>
-          برای دریافت پیام‌های خرید و موجودی استفاده می‌شود. شناسه ورود تغییر
-          نمی‌کند.
-        </small>
-        {u.alternate && <bdi>{u.alternate}</bdi>}
-        <label>
-          {u.phone.includes("@") ? "شماره موبایل" : "ایمیل"}
+    <div className={compact ? "verifyGateCard compact" : "verifyGateCard"}>
+      <div className="verifyGateHead">
+        <strong>
+          {needsNewNumber
+            ? "افزودن و تأیید شماره موبایل (الزامی برای خرید)"
+            : "تأیید مالکیت شماره موبایل (الزامی برای خرید)"}
+        </strong>
+        <p>
+          {needsNewNumber
+            ? "شما با ایمیل وارد شده‌اید. برای ثبت سفارش و ارسال پیامک وضعیت مرسوله، شماره موبایل خود را وارد و با کد پیامکی تأیید کنید."
+            : "شما با رمز عبور ثبت‌نام کرده‌اید. برای اطمینان از مالکیت شماره و تکمیل خرید، کافیست یک‌بار شماره موبایل خود را با کد پیامکی تأیید کنید."}
+        </p>
+      </div>
+
+      {!sent ? (
+        <div className="verifyGateRow">
           <input
             dir="ltr"
-            required
-            value={contact}
-            type={u.phone.includes("@") ? "tel" : "email"}
-            readOnly={!!code}
-            onChange={(e) => set(e.target.value)}
+            type="tel"
+            value={phone}
+            readOnly={!needsNewNumber}
+            placeholder="09123456789"
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setErr("");
+            }}
           />
-        </label>
-        {code && (
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || !phone.trim()}
+            onClick={requestCode}
+          >
+            {busy ? "در حال ارسال…" : "ارسال کد تأیید پیامکی"}
+          </button>
+        </div>
+      ) : (
+        <form className="verifyGateForm" onSubmit={confirmCode}>
+          {demoCode && (
+            <div className="authDemoBox" role="status">
+              <div>
+                <strong>حالت آزمایشی پیامک فعال است</strong>
+                <span>
+                  کد تستی: <bdi dir="ltr">{demoCode}</bdi>
+                </span>
+              </div>
+              <button
+                type="button"
+                className="outline"
+                onClick={() => setOtp(demoCode)}
+              >
+                درج خودکار کد
+              </button>
+            </div>
+          )}
+          <div className="verifyGateRow">
+            <input
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={6}
+              required
+              autoFocus
+              value={otp}
+              placeholder="کد ۶ رقمی پیامک‌شده"
+              onChange={(e) => {
+                setOtp(e.target.value);
+                setErr("");
+              }}
+            />
+            <button type="submit" className="primary" disabled={busy}>
+              {busy ? "در حال بررسی…" : "تأیید شماره موبایل"}
+            </button>
+            <button
+              type="button"
+              className="outline"
+              disabled={busy}
+              onClick={() => {
+                setSent(false);
+                setDemoCode("");
+                setErr("");
+              }}
+            >
+              تغییر / ارسال مجدد
+            </button>
+          </div>
+        </form>
+      )}
+      {err && (
+        <p className="addrError" role="alert">
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ContactOptions({ u }: { u: U }) {
+  const [contact, set] = useState(""),
+    [demoCode, setDemoCode] = useState(""),
+    [sent, setSent] = useState(false),
+    [otp, setOtp] = useState(""),
+    [busy, B] = useState(false),
+    [err, setErr] = useState("");
+  const addingMobile = u.phone.includes("@");
+  return (
+    <>
+      <div className="contactStatusBox">
+        <div>
+          <span>شماره موبایل حساب:</span>
+          <bdi dir="ltr">{u.accountMobile || "ثبت نشده"}</bdi>
+          <em className={u.phoneVerified ? "ok" : "warn"}>
+            {u.phoneVerified ? "تأییدشده ✓" : "تأییدنشده"}
+          </em>
+        </div>
+        <div>
+          <span>ایمیل حساب:</span>
+          <bdi dir="ltr">{u.accountEmail || "ثبت نشده"}</bdi>
+          <em className={u.accountEmail ? "ok" : "muted"}>
+            {u.accountEmail ? "متصل ✓" : "اختیاری"}
+          </em>
+        </div>
+      </div>
+
+      {!u.phoneVerified && <PhoneVerifyCard u={u} compact />}
+
+      {(!addingMobile || u.phoneVerified) && (
+        <form
+          className="addrForm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            B(true);
+            setErr("");
+            try {
+              if (sent) {
+                await postCustomer("confirmContact", { code: otp, contact });
+                location.reload();
+              } else {
+                const r = await postCustomer("contactCode", { contact });
+                setDemoCode(r.code || "");
+                setSent(true);
+              }
+            } catch (ex) {
+              setErr(ex instanceof Error ? ex.message : "عملیات انجام نشد");
+            } finally {
+              B(false);
+            }
+          }}
+        >
+          <div className="addrFormHead">
+            <h4>
+              {addingMobile
+                ? u.accountMobile
+                  ? "تغییر شماره موبایل متصل"
+                  : "افزودن شماره موبایل به حساب"
+                : u.accountEmail
+                  ? "تغییر ایمیل متصل"
+                  : "افزودن ایمیل به حساب"}
+            </h4>
+          </div>
+          <small>
+            {addingMobile
+              ? "با اتصال شماره موبایل، هم می‌توانید خرید انجام دهید و هم در صورت فراموشی رمز، کد پیامکی بگیرید."
+              : "با اتصال ایمیل، می‌توانید با ایمیل هم وارد شوید یا هنگام فراموشی رمز کد را به ایمیل بگیرید."}
+          </small>
           <label>
-            کد تأیید • {code}
-            <input name="code" required inputMode="numeric" />
+            {addingMobile ? "شماره موبایل" : "نشانی ایمیل"}
+            <input
+              dir="ltr"
+              required
+              value={contact}
+              placeholder={addingMobile ? "09123456789" : "name@gmail.com"}
+              type={addingMobile ? "tel" : "email"}
+              readOnly={sent}
+              onChange={(e) => set(e.target.value)}
+            />
           </label>
-        )}
-        <button disabled={busy} className="primary">
-          {code ? "تأیید راه تماس" : "دریافت کد تأیید"}
-        </button>
-      </form>
+          {sent && (
+            <>
+              {demoCode && (
+                <div className="authDemoBox" role="status">
+                  <div>
+                    <strong>حالت آزمایشی فعال است</strong>
+                    <span>
+                      کد تستی: <bdi dir="ltr">{demoCode}</bdi>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="outline"
+                    onClick={() => setOtp(demoCode)}
+                  >
+                    درج خودکار کد
+                  </button>
+                </div>
+              )}
+              <label>
+                کد تأیید شش‌رقمی
+                <input
+                  name="code"
+                  required
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                />
+              </label>
+            </>
+          )}
+          {err && (
+            <p className="addrError" role="alert">
+              {err}
+            </p>
+          )}
+          <div className="toolLine">
+            <button disabled={busy} className="primary">
+              {sent ? "تأیید و اتصال" : "دریافت کد تأیید"}
+            </button>
+            {sent && (
+              <button
+                type="button"
+                className="outline"
+                onClick={() => {
+                  setSent(false);
+                  setDemoCode("");
+                  setOtp("");
+                }}
+              >
+                تغییر
+              </button>
+            )}
+          </div>
+        </form>
+      )}
       <form
         className="prefs"
         onSubmit={async (e) => {
@@ -71,7 +322,7 @@ export function ContactOptions({ u }: { u: U }) {
               name="useAlternate"
               defaultChecked={u.useAlternate}
             />{" "}
-            دریافت از راه تماس دوم
+            دریافت پیام‌های خرید از راه تماس دوم ({u.alternate})
           </label>
         )}
         <label>

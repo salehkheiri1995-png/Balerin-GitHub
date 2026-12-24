@@ -12,6 +12,9 @@ const SignIn = dynamic(() => import("./sign-in"));
 const CheckoutAddresses = dynamic(() =>
   import("./address-ui").then((m) => m.CheckoutAddresses),
 );
+const PhoneVerifyCard = dynamic(() =>
+  import("./member-tools").then((m) => m.PhoneVerifyCard),
+);
 import {
   Heart,
   ShoppingBag,
@@ -1385,6 +1388,12 @@ export default function Store({ data }: { data: StoreData }) {
                   </section>
                 )}
 
+                {page === "checkout" && !!rows.length && user && !user.phoneVerified && (
+                  <section className="box checkoutCard">
+                    <PhoneVerifyCard u={user} />
+                  </section>
+                )}
+
                 {page === "checkout" && !!rows.length && (
                   <section className="box checkoutCard">
                     <div className="checkoutSubGrid">
@@ -1542,6 +1551,7 @@ export default function Store({ data }: { data: StoreData }) {
                         <button
                           className="primary fullBtn"
                           disabled={
+                            !user?.phoneVerified ||
                             !address ||
                             !addressReady ||
                             hasStockIssue ||
@@ -1571,6 +1581,11 @@ export default function Store({ data }: { data: StoreData }) {
                         >
                           {busy ? "در حال انتقال به درگاه…" : v.pay}
                         </button>
+                        {user && !user.phoneVerified && (
+                          <small className="payHint">
+                            برای ثبت سفارش، ابتدا شماره موبایل خود را در کادر بالا با کد پیامکی تأیید کنید.
+                          </small>
+                        )}
                         {hasStockIssue && (
                           <small className="payHint">
                             موجودی یکی از کالاهای سبد کمتر از تعداد انتخابی است.

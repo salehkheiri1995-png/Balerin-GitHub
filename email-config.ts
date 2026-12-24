@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { db, check, dev } from "./lib";
 import { encrypt, decrypt } from "./settings-secret";
+import { loadSandbox } from "./sandbox-config";
 import {
   definitions,
   events,
@@ -33,9 +34,10 @@ async function read(t: Prisma.TransactionClient): Promise<Settings | null> {
   return row ? JSON.parse(row.value) : null;
 }
 export async function mailPanel() {
-  const s = await read(db);
+  const [s, sandbox] = await Promise.all([read(db), loadSandbox()]);
   return {
     dev,
+    sandbox: sandbox.email,
     env: !!process.env.SMTP_URL,
     configured: !!s,
     hasPassword: !!s?.secret,
@@ -139,42 +141,44 @@ async function deliver(
   version?: string,
 ) {
   address.parse(to);
-  const s = await read(db);
+  const [s, sandbox] = await Promise.all([read(db), loadSandbox()]);
   if (version !== undefined) check(version === (s?.version || "env"));
-  const simulated = dev && !s && !process.env.SMTP_URL;
+  const simulated = sandbox.email || (dev && !s && !process.env.SMTP_URL);
   let success = simulated;
-  try {
-    if (s || (process.env.SMTP_URL && process.env.MAIL_FROM)) {
-      const mail = (await import("nodemailer")).default;
-      if (s?.mode === "local")
-        check(dev && s.host === "127.0.0.1" && s.port === 1025 && !s.secret);
-      const transport = s
-        ? mail.createTransport({
-            host: s.host,
-            port: s.port,
-            secure: s.mode === "tls",
-            requireTLS: s.mode === "starttls",
-            ignoreTLS: s.mode === "local",
-            auth: s.secret
-              ? { user: s.username, pass: decrypt(s.secret) }
-              : undefined,
-            connectionTimeout: 7000,
-            greetingTimeout: 7000,
-            socketTimeout: 10000,
-            disableFileAccess: true,
-            disableUrlAccess: true,
-          })
-        : mail.createTransport(process.env.SMTP_URL!);
-      const info = await transport.sendMail({
-        from: s ? { address: s.from, name: s.name } : process.env.MAIL_FROM!,
-        to,
-        subject,
-        text,
-      });
-      success = info.accepted.length === 1;
+  if (!simulated) {
+    try {
+      if (s || (process.env.SMTP_URL && process.env.MAIL_FROM)) {
+        const mail = (await import("nodemailer")).default;
+        if (s?.mode === "local")
+          check(dev && s.host === "127.0.0.1" && s.port === 1025 && !s.secret);
+        const transport = s
+          ? mail.createTransport({
+              host: s.host,
+              port: s.port,
+              secure: s.mode === "tls",
+              requireTLS: s.mode === "starttls",
+              ignoreTLS: s.mode === "local",
+              auth: s.secret
+                ? { user: s.username, pass: decrypt(s.secret) }
+                : undefined,
+              connectionTimeout: 7000,
+              greetingTimeout: 7000,
+              socketTimeout: 10000,
+              disableFileAccess: true,
+              disableUrlAccess: true,
+            })
+          : mail.createTransport(process.env.SMTP_URL!);
+        const info = await transport.sendMail({
+          from: s ? { address: s.from, name: s.name } : process.env.MAIL_FROM!,
+          to,
+          subject,
+          text,
+        });
+        success = info.accepted.length === 1;
+      }
+    } catch {
+      success = false;
     }
-  } catch {
-    success = false;
   }
   await db.smsLog.create({
     data: {
@@ -182,7 +186,13 @@ async function deliver(
       kind:
         "ایمیل • " +
         kind +
-        (simulated ? " • شبیه‌سازی" : s?.mode === "local" ? " • محلی" : ""),
+        (simulated
+          ? sandbox.email
+            ? " • حالت تست"
+            : " • شبیه‌سازی"
+          : s?.mode === "local"
+            ? " • محلی"
+            : ""),
       success,
     },
   });

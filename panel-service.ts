@@ -67,12 +67,30 @@ export async function customerAction(
   } else if (op === "contactCode" || op === "confirmContact") {
     const u = await db.user.findUniqueOrThrow({ where: { id: userId } });
     const to = identifier(str.parse(b.contact));
-    if (u.phone.includes("@"))
-      check(/^09\d{9}$/.test(to), "شماره موبایل معتبر وارد کنید");
-    else z.string().email().max(180).parse(to);
+    const isOwnPrimaryMobile = /^09\d{9}$/.test(u.phone) && to === u.phone;
+    if (!isOwnPrimaryMobile) {
+      if (u.phone.includes("@"))
+        check(/^09\d{9}$/.test(to), "شماره موبایل معتبر وارد کنید");
+      else
+        check(
+          z.string().email().max(180).safeParse(to).success,
+          "نشانی ایمیل معتبر وارد کنید",
+        );
+      const conflict = await db.user.findFirst({
+        where: {
+          NOT: { id: userId },
+          OR: [{ phone: to }, { alternate: to }],
+        },
+        select: { id: true },
+      });
+      check(
+        !conflict,
+        "این شماره موبایل یا ایمیل قبلاً در حساب دیگری ثبت شده است",
+      );
+    }
     const phone = "contact:" + userId + ":" + to;
     if (op === "contactCode") {
-      await limit("alt:" + userId, 4, 3600);
+      await limit("alt:" + userId, 6, 3600);
       await limit("alt-to:" + to, 1, 60);
       const code = String(randomInt(100000, 1000000)),
         data = {
@@ -89,13 +107,17 @@ export async function customerAction(
         "login",
         { code },
       );
-      check(result.success, "ارسال کد انجام نشد");
-      return { code: dev && result.simulated ? code : undefined };
+      check(result.success, "ارسال کد انجام نشد. وضعیت سرویس پیامک/ایمیل را بررسی کنید.");
+      return {
+        code: result.simulated ? code : undefined,
+        simulated: result.simulated,
+      };
     }
     await limit("alt-check:" + userId, 6, 120);
-    const token = await db.otp.findUniqueOrThrow({ where: { phone } });
+    const token = await db.otp.findUnique({ where: { phone } });
     check(
-      token.expires > new Date() &&
+      token &&
+        token.expires > new Date() &&
         (await bcrypt.compare(
           z
             .string()
@@ -105,13 +127,27 @@ export async function customerAction(
         )),
       "کد اشتباه یا منقضی شده است",
     );
-    await db.$transaction([
-      db.otp.delete({ where: { phone, hash: token.hash } }),
-      db.user.update({
-        where: { id: userId },
-        data: { alternate: to, useAlternate: false },
-      }),
-    ]);
+    const isMobile = /^09\d{9}$/.test(to);
+    await db.$transaction(async (t) => {
+      await t.otp.delete({ where: { phone, hash: token.hash } });
+      if (!isOwnPrimaryMobile) {
+        await t.user.update({
+          where: { id: userId },
+          data: { alternate: to, useAlternate: false },
+        });
+      }
+      if (isMobile) {
+        await t.setting.deleteMany({
+          where: { id: "private.unverified." + userId },
+        });
+        await t.setting.upsert({
+          where: { id: "private.vphone." + userId },
+          create: { id: "private.vphone." + userId, value: to },
+          update: { value: to },
+        });
+      }
+    });
+    return { verified: true };
   } else if (
     ["primaryAddress", "editAddress", "address", "remove"].includes(op)
   ) {

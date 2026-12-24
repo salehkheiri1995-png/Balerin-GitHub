@@ -1,4 +1,5 @@
 import {prefs,pages} from "../../interior";import { loadStore } from "../../data";
+import { loadPayment } from "../../payment-config";
 import { db, identity, catalog, site, limit } from "../../lib";
 import Store from "../store";
 import { notFound } from "next/navigation";
@@ -21,7 +22,7 @@ export default async function Page({ params, searchParams }: Props) {
   const [page = "", key, extra] = (await params).path || [],
     query = await searchParams;
   if (
-    (page === "pay" && process.env.NODE_ENV !== "development") ||
+    (page === "pay" && !(await loadPayment()).simulate) ||
     extra ||
     ![
       "",

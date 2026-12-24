@@ -11,8 +11,30 @@ export default function GatewayPanel({
 }) {
   const [enabled, setEnabled] = useState(config.enabled),
     [preferred, setPreferred] = useState(config.preferred),
+    [sandbox, setSandbox] = useState(config.sandbox),
+    [sbBusy, setSbBusy] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  async function toggleSandbox() {
+    setSbBusy(true);
+    setError("");
+    try {
+      const next = !sandbox;
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          op: "sandboxSettings",
+          payment: next ? "on" : "off",
+        }),
+      });
+      if (!res.ok) throw Error();
+      location.replace("/admin?tab=25&saved=1");
+    } catch {
+      setError("تغییر حالت آزمایشی درگاه انجام نشد.");
+      setSbBusy(false);
+    }
+  }
   const current = enabled[preferred]
     ? preferred
     : enabled.zibal
@@ -48,12 +70,29 @@ export default function GatewayPanel({
         }
       }}
     >
-      <div className="gateway-info">
-        درگاه‌های فعلی به ترتیب نمایش در تسویه‌حساب
-        <br />
-        <strong>
-          {active.map((g) => g.label).join("، ") || "هیچ درگاهی در دسترس نیست"}
-        </strong>
+      <div className="gateway-info sbInlineBar">
+        <div>
+          درگاه‌های فعلی به ترتیب نمایش در تسویه‌حساب:{" "}
+          <span className={sandbox ? "catPill warn" : "catPill ok"}>
+            {sandbox ? "حالت پرداخت آزمایشی (تست)" : "حالت پرداخت واقعی"}
+          </span>
+          <br />
+          <strong>
+            {active.map((g) => g.label).join("، ") || "هیچ درگاهی در دسترس نیست"}
+          </strong>
+        </div>
+        <button
+          type="button"
+          className={sandbox ? "primary opsTinyBtn" : "outline opsTinyBtn"}
+          disabled={sbBusy}
+          onClick={toggleSandbox}
+        >
+          {sbBusy
+            ? "در حال تغییر…"
+            : sandbox
+              ? "خروج از حالت تست (پرداخت واقعی)"
+              : "فعال‌سازی درگاه آزمایشی (تست)"}
+        </button>
       </div>
       <div className="gateway-columns">
         {config.configured.map(({ id, saved, fallback }) => (

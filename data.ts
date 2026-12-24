@@ -3,6 +3,7 @@ import { coupons } from "./panel-service";
 import { emailTemplate } from "./email-config";
 import { template } from "./sms-events";
 import { paymentOptions } from "./gateway";
+import { loadSandbox } from "./sandbox-config";
 import { effective } from "./offers";
 import { db, identity } from "./lib";
 
@@ -47,6 +48,8 @@ export async function loadStore(
     smsSpec,
     gateways,
     payOrder,
+    unverifiedFlag,
+    sandbox,
   ] = await Promise.all([
     db.product.findMany({
       where: { active: true },
@@ -208,6 +211,10 @@ export async function loadStore(
           },
         })
       : null,
+    uid
+      ? db.setting.findUnique({ where: { id: "private.unverified." + uid } })
+      : null,
+    loadSandbox(),
   ]);
 
   const buyers = new Map<string, Set<string>>();
@@ -339,9 +346,27 @@ export async function loadStore(
     orders?: FullOrder[];
   };
 
+  const accountMobile = user
+    ? /^09\d{9}$/.test(user.phone)
+      ? user.phone
+      : user.alternate && /^09\d{9}$/.test(user.alternate)
+        ? user.alternate
+        : ""
+    : "";
+  const accountEmail = user
+    ? user.phone.includes("@")
+      ? user.phone
+      : user.alternate && user.alternate.includes("@")
+        ? user.alternate
+        : ""
+    : "";
+
   const normalizedUser = user
     ? {
         ...user,
+        accountMobile,
+        accountEmail,
+        phoneVerified: Boolean(accountMobile) && !unverifiedFlag,
         notices: userExtras.notices || [],
         reviews: userExtras.reviews || [],
         watches: userExtras.watches || [],
@@ -351,6 +376,7 @@ export async function loadStore(
 
   return {
     manager: Boolean(managerSession?.adminId),
+    sandbox,
     coupons: userCoupons,
     tickets: userTickets,
     mailLogin: mailSpec ? mailSpec.enabled : true,

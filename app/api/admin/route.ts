@@ -7,6 +7,7 @@ import { saveTemplate } from "../../../sms-events";
 import { saveSms, deliverSms, digits } from "../../../sms-config";
 import { limit } from "../../../lib";
 import { savePayment } from "../../../payment-config";
+import { saveSandbox } from "../../../sandbox-config";
 import { db, identity, login, check, guard, str, notify } from "../../../lib";
 import { returnStates } from "../../../services";
 import { stockAlerts } from "../../../alerts";
@@ -117,6 +118,9 @@ async function run(b: Record<string, string>) {
     } else if (op === "paymentSettings") {
       check(a.role === "SUPER_ADMIN");
       await savePayment(t, b);
+    } else if (op === "sandboxSettings") {
+      check(a.role === "SUPER_ADMIN");
+      await saveSandbox(t, b);
     } else if (op === "bulk") {
       const ids = z.array(str).min(1).max(1000).parse(b.ids);
       const delta = z.coerce.number().int().min(-95).max(300).parse(b.delta);

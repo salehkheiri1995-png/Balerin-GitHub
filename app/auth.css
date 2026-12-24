@@ -378,3 +378,187 @@ main.page-account:has(.authArea) {
     margin-bottom: 12px;
   }
 }
+
+
+/* Enhanced Auth Tabs, Channel Picker, Test-Mode Code Box & Checkout Phone Verification */
+.authModeTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: 13px;
+  margin-bottom: 14px;
+}
+.authModeTabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 9px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.authModeTabs button.on {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.authChannelList {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+}
+.authChannelCard {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid #dbe2ee;
+  border-radius: 13px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.authChannelCard.on {
+  border-color: #4f46e5;
+  background: #eef2ff;
+}
+.authChannelCard input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #4f46e5;
+}
+.authChannelCard > div {
+  display: grid;
+  gap: 2px;
+}
+.authChannelCard strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+.authChannelCard small {
+  font-size: 12px;
+  color: #475569;
+}
+.authDemoBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 13px;
+  padding: 11px 14px;
+  margin: 8px 0 12px;
+}
+.authDemoBox > div {
+  display: grid;
+  gap: 2px;
+}
+.authDemoBox strong {
+  font-size: 12.5px;
+  color: #92400e;
+}
+.authDemoBox span {
+  font-size: 13.5px;
+  color: #78350f;
+}
+.authDemoBox bdi {
+  font-family: ui-monospace, monospace;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #0f172a;
+}
+.verifyGateCard {
+  display: grid;
+  gap: 12px;
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 70%);
+  border: 1.5px solid #fbbf24;
+  border-radius: 15px;
+  padding: 16px 18px;
+}
+.verifyGateCard.compact {
+  margin-bottom: 14px;
+}
+.verifyGateHead strong {
+  display: block;
+  font-size: 15px;
+  color: #92400e;
+  margin-bottom: 4px;
+}
+.verifyGateHead p {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.7;
+}
+.verifyGateRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.verifyGateRow input {
+  flex: 1 1 200px;
+  min-height: 42px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 11px;
+  padding: 8px 12px;
+  background: #ffffff;
+}
+.verifyGateForm {
+  display: grid;
+  gap: 10px;
+}
+.contactStatusBox {
+  display: grid;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 13px 15px;
+  margin-bottom: 14px;
+}
+.contactStatusBox > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.contactStatusBox span {
+  color: #475569;
+  font-weight: 600;
+}
+.contactStatusBox bdi {
+  font-weight: 700;
+  color: #0f172a;
+}
+.contactStatusBox em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.contactStatusBox em.ok {
+  background: #ecfdf5;
+  color: #047857;
+}
+.contactStatusBox em.warn {
+  background: #fffbeb;
+  color: #b45309;
+}
+.contactStatusBox em.muted {
+  background: #e2e8f0;
+  color: #475569;
+}

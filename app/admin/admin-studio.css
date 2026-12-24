@@ -2545,3 +2545,108 @@ button.catStat:hover {
   font-size: 12.8px !important;
   border-radius: 9px !important;
 }
+
+
+/* Sandbox Test Mode Card & Multi-Provider SMS Grid */
+.sbCard {
+  border-color: #c7d2fe !important;
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 75%) !important;
+}
+.sbCard.active {
+  border-color: #fbbf24 !important;
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 70%) !important;
+}
+.sbCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.sbGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.sbTile {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 13px 14px;
+  display: grid;
+  gap: 8px;
+}
+.sbTile.on {
+  border-color: #f59e0b;
+  background: #fffdf5;
+}
+.sbTileTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sbTileTop strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+.sbTile p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.6;
+}
+.sbTile a {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4f46e5;
+}
+.sbInlineBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.smsProvGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.smsProvBtn {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1.5px solid #dbe2ee;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.smsProvBtn:hover {
+  border-color: #a5b4fc;
+}
+.smsProvBtn.on {
+  border-color: #4f46e5;
+  background: #eef2ff;
+}
+.smsProvBtn strong {
+  font-size: 13px;
+}
+.smsProvBtn small {
+  font-size: 11.5px;
+  color: #64748b;
+}
+.smsProvBtn .catPill {
+  justify-self: start;
+  margin-top: 2px;
+}
+@media (max-width: 960px) {
+  .sbGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

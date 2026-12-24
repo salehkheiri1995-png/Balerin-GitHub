@@ -9,12 +9,41 @@ export default function MailPanel({
   saved: boolean;
 }) {
   const [busy, b] = useState(false),
+    [sandbox, setSandbox] = useState(c.sandbox),
+    [sbBusy, setSbBusy] = useState(false),
     [dirty, d] = useState(false),
     [error, e] = useState(""),
     [result, r] = useState(""),
     [mode, m] = useState(c.mode),
     [port, p] = useState(String(c.port));
-  const live = c.configured || c.env;
+  const live = !sandbox && (c.configured || c.env);
+  async function toggleSandbox() {
+    setSbBusy(true);
+    e("");
+    r("");
+    try {
+      const next = !sandbox;
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          op: "sandboxSettings",
+          email: next ? "on" : "off",
+        }),
+      });
+      if (!res.ok) throw Error();
+      setSandbox(next);
+      r(
+        next
+          ? "حالت آزمایشی ایمیل روشن شد. کدهای ایمیلی به‌صورت تستی روی صفحه نمایش داده می‌شوند."
+          : "حالت آزمایشی ایمیل خاموش شد.",
+      );
+    } catch {
+      e("تغییر حالت آزمایشی ایمیل انجام نشد.");
+    } finally {
+      setSbBusy(false);
+    }
+  }
   async function submit(ev: React.FormEvent<HTMLFormElement>, op: string) {
     ev.preventDefault();
     if (busy) return;
@@ -63,19 +92,35 @@ export default function MailPanel({
   }
   return (
     <div className="sms-admin">
-      <div className="gateway-info">
-        <strong>
-          {c.configured
-            ? "تنظیمات پنل • " + c.host
-            : c.env
-              ? "تنظیمات سرور"
-              : c.dev
-                ? "شبیه‌سازی محلی"
-                : "اتصال تنظیم نشده"}
-        </strong>
-        <p>ایمیل‌ها برای حساب‌هایی فرستاده می‌شوند که با ایمیل وارد شده‌اند.</p>
-        <a href="#templates">ویرایش متن و وضعیت ایمیل‌ها ↓</a> ·{" "}
-        <a href="?tab=28">گزارش ایمیل‌ها</a>
+      <div className="gateway-info sbInlineBar">
+        <div>
+          <strong>
+            {sandbox
+              ? "حالت آزمایشی ایمیل (تست)"
+              : c.configured
+                ? "تنظیمات پنل • " + c.host
+                : c.env
+                  ? "تنظیمات سرور"
+                  : c.dev
+                    ? "شبیه‌سازی محلی"
+                    : "اتصال تنظیم نشده"}
+          </strong>
+          <p>ایمیل‌ها برای حساب‌هایی فرستاده می‌شوند که ایمیل به آن‌ها متصل است.</p>
+          <a href="#templates">ویرایش متن و وضعیت ایمیل‌ها ↓</a> ·{" "}
+          <a href="?tab=28">گزارش ایمیل‌ها</a>
+        </div>
+        <button
+          type="button"
+          className={sandbox ? "primary opsTinyBtn" : "outline opsTinyBtn"}
+          disabled={sbBusy}
+          onClick={toggleSandbox}
+        >
+          {sbBusy
+            ? "در حال تغییر…"
+            : sandbox
+              ? "خروج از حالت تست ایمیل"
+              : "فعال‌سازی حالت تست ایمیل"}
+        </button>
       </div>
       <form
         className="gateway-admin"
@@ -197,7 +242,7 @@ export default function MailPanel({
         {dirty && <small>ابتدا تغییرات اتصال را ذخیره کنید.</small>}
         <button
           className="primary"
-          disabled={dirty || busy || (!live && !c.dev)}
+          disabled={dirty || busy || (!live && !sandbox && !c.dev)}
         >
           {busy
             ? "در حال پردازش…"

@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { fa, money } from "../../money";
 import { send } from "../action";
+import type { SandboxConfig } from "../../sandbox-config";
 
 /* =========================== 1. GENERAL SETTINGS (tab=8) =========================== */
 type SettingMeta = {
@@ -204,17 +205,59 @@ const quickLinks = [
 export function GeneralSettingsHub({
   values: initial,
   allowedTabs,
+  sandbox: initialSandbox,
+  canSandbox = false,
 }: {
   values: Record<string, string>;
   allowedTabs: number[];
+  sandbox?: SandboxConfig;
+  canSandbox?: boolean;
 }) {
   const [vals, setVals] = useState<Record<string, string>>(initial);
   const [savedVals, setSavedVals] = useState<Record<string, string>>(initial);
+  const [sb, setSb] = useState<SandboxConfig>(
+    initialSandbox || { payment: false, sms: false, email: false },
+  );
+  const [sbBusy, setSbBusy] = useState(false);
+  const [sbMsg, setSbMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(
+    null,
+  );
   const [group, setGroup] = useState<"all" | "store" | "pages" | "legal" | "media">("store");
   const [q, setQ] = useState("");
   const [busyId, setBusyId] = useState<string>("");
   const [uploadingId, setUploadingId] = useState<string>("");
   const [feedback, setFeedback] = useState<Record<string, { tone: "ok" | "err"; text: string }>>({});
+
+  async function updateSandbox(next: SandboxConfig) {
+    setSbBusy(true);
+    setSbMsg(null);
+    try {
+      await send(
+        "sandboxSettings",
+        {
+          payment: next.payment ? "on" : "off",
+          sms: next.sms ? "on" : "off",
+          email: next.email ? "on" : "off",
+        },
+        true,
+      );
+      setSb(next);
+      setSbMsg({
+        tone: "ok",
+        text:
+          next.payment || next.sms || next.email
+            ? "تنظیمات حالت آزمایشی ذخیره شد. بخش‌های روشن بدون نیاز به خرید پنل به‌صورت تستی کار می‌کنند."
+            : "حالت آزمایشی برای همه سرویس‌ها خاموش شد و سایت در حالت واقعی قرار گرفت.",
+      });
+    } catch (ex) {
+      setSbMsg({
+        tone: "err",
+        text: ex instanceof Error ? ex.message : "ذخیره تنظیمات حالت تست انجام نشد.",
+      });
+    } finally {
+      setSbBusy(false);
+    }
+  }
 
   async function saveOne(meta: SettingMeta) {
     const v = (vals[meta.id] || "").trim();
@@ -290,6 +333,109 @@ export function GeneralSettingsHub({
 
   return (
     <div className="catHub">
+      {canSandbox && (
+        <section
+          className={
+            "peCard sbCard" +
+            (sb.payment || sb.sms || sb.email ? " active" : "")
+          }
+        >
+          <div className="stCardHead">
+            <div>
+              <h2>
+                حالت آزمایشی سرویس‌ها (تست بدون خرید پنل){" "}
+                <span
+                  className={
+                    sb.payment || sb.sms || sb.email
+                      ? "catPill warn"
+                      : "catPill ok"
+                  }
+                >
+                  {sb.payment || sb.sms || sb.email
+                    ? "حالت تست روشن"
+                    : "حالت واقعی (Production)"}
+                </span>
+              </h2>
+              <small>
+                قبل از خرید درگاه پرداخت یا پنل پیامک و ایمیل، می‌توانید بخش‌های دلخواه را در حالت آزمایشی بگذارید تا کل مراحل ثبت‌نام، تأیید شماره و خرید را کامل تست کنید. هر زمان پنل‌ها را خریداری و وارد کردید، از اینجا از حالت تست خارج کنید.
+              </small>
+            </div>
+            <div className="peActionRow">
+              <button
+                type="button"
+                className="outline opsTinyBtn"
+                disabled={sbBusy || (sb.payment && sb.sms && sb.email)}
+                onClick={() =>
+                  updateSandbox({ payment: true, sms: true, email: true })
+                }
+              >
+                فعال‌سازی تست برای همه
+              </button>
+              <button
+                type="button"
+                className="outline opsTinyBtn"
+                disabled={sbBusy || (!sb.payment && !sb.sms && !sb.email)}
+                onClick={() =>
+                  updateSandbox({ payment: false, sms: false, email: false })
+                }
+              >
+                خروج همه از حالت تست
+              </button>
+            </div>
+          </div>
+
+          <div className="sbGrid">
+            {(
+              [
+                [
+                  "payment",
+                  "درگاه پرداخت آزمایشی",
+                  "خرید و تسویه با درگاه تستی داخلی انجام می‌شود و مبلغی از کارت کسر نمی‌شود.",
+                  25,
+                ],
+                [
+                  "sms",
+                  "پنل پیامک آزمایشی",
+                  "کد تأیید ورود و تأیید موبایل قبل از خرید به‌صورت تستی روی صفحه نمایش داده می‌شود.",
+                  26,
+                ],
+                [
+                  "email",
+                  "ایمیل آزمایشی",
+                  "کد ورود و بازیابی رمز ایمیلی بدون نیاز به SMTP شبیه‌سازی و نمایش داده می‌شود.",
+                  27,
+                ],
+              ] as const
+            ).map(([key, label, desc, tabId]) => {
+              const on = sb[key];
+              return (
+                <div key={key} className={"sbTile" + (on ? " on" : "")}>
+                  <div className="sbTileTop">
+                    <strong>{label}</strong>
+                    <button
+                      type="button"
+                      disabled={sbBusy}
+                      className={on ? "primary opsTinyBtn" : "outline opsTinyBtn"}
+                      onClick={() => updateSandbox({ ...sb, [key]: !on })}
+                    >
+                      {on ? "روشن (تستی)" : "خاموش (واقعی)"}
+                    </button>
+                  </div>
+                  <p>{desc}</p>
+                  <a href={"?tab=" + tabId}>تنظیمات اتصال واقعی ←</a>
+                </div>
+              );
+            })}
+          </div>
+
+          {sbMsg && (
+            <div className={sbMsg.tone === "ok" ? "catSuccessInline" : "peErrBox"}>
+              {sbMsg.text}
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="stQuickGrid">
         {quickLinks
           .filter((item) => allowedTabs.includes(item.tab))
